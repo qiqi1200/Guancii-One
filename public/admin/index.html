@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css" crossorigin="anonymous">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/easymde@2.18.0/dist/easymde.min.css" crossorigin="anonymous">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" crossorigin="anonymous">
-  <link rel="stylesheet" href="/admin/admin.css?v=2">
+  <link rel="stylesheet" href="/admin/admin.css?v=4">
 </head>
 <body>
   <!-- 动态壁纸氛围层（实时同步当前博客壁纸） -->
@@ -56,7 +56,7 @@
       <div class="login-status" id="gate-status"></div>
       <div class="auth-divider">或者直接体验</div>
       <button type="button" class="btn btn-ghost full-btn" id="btn-gate-demo">
-        <span class="ms">science</span> 进入本地模拟打理模式（免密码/免 Token）
+        <span class="ms">science</span> 本地模拟打理模式（免密码体验）
       </button>
     </div>
   </div>
@@ -99,7 +99,7 @@
 
       <div class="auth-divider">不想配 Token？</div>
       <button type="button" class="btn btn-soft full-btn" id="btn-enter-demo">
-        <span class="ms">auto_awesome</span> 启动本地模拟打理模式（完整体验写文/插图/换壁纸）
+        <span class="ms">auto_awesome</span> 启动本地模拟模式（免 Token 完整体验）
       </button>
     </div>
   </div>
@@ -356,7 +356,10 @@
               <!-- 双端实时预览 -->
               <div class="wp-preview-grid" id="wp-preview-wrap">
                 <div class="wp-device-frame">
-                  <span class="wp-badge-label">🖥️ 桌面端预览</span>
+                  <div class="wp-device-bar">
+                    <span>🖥️ 桌面端实时预览</span>
+                    <span style="font-weight:500;opacity:.75;">&gt;768px 横版</span>
+                  </div>
                   <div class="wp-desktop-stage" id="wp-desktop-stage">
                     <div class="wp-stage-overlay" id="wp-desktop-overlay"></div>
                     <div class="wp-mock-ui">
@@ -364,11 +367,11 @@
                         <span id="mock-site-title">guancii 的小角落</span>
                         <span>首页 · 归档 · 说说 · 相册 · 友链</span>
                       </div>
-                      <div style="display:grid;grid-template-columns:120px 1fr;gap:12px;margin-top:auto;">
+                      <div style="display:grid;grid-template-columns:116px 1fr;gap:10px;margin-top:auto;">
                         <div class="wp-mock-card" style="text-align:center;">
-                          <img src="/avatar.jpg" alt="" style="width:34px;height:34px;border-radius:50%;object-fit:cover;margin-bottom:4px;" onerror="this.style.display='none'">
-                          <div style="font-size:.74rem;font-weight:700;" id="mock-author">guancii</div>
-                          <div style="font-size:.64rem;opacity:.7;">CAUC · 交通工程</div>
+                          <img src="/avatar.jpg" alt="" style="width:32px;height:32px;border-radius:50%;object-fit:cover;margin-bottom:4px;" onerror="this.style.display='none'">
+                          <div style="font-size:.72rem;font-weight:700;" id="mock-author">guancii</div>
+                          <div style="font-size:.62rem;opacity:.7;">CAUC · 交通工程</div>
                         </div>
                         <div class="wp-mock-card">
                           <h4>博客实时壁纸与液态玻璃效果</h4>
@@ -379,9 +382,9 @@
                   </div>
                 </div>
 
-                <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;">
+                <div class="wp-mobile-wrap">
+                  <div style="font-size:.76rem;font-weight:700;color:var(--fg-soft);">📱 移动端竖版预览（≤768px）</div>
                   <div class="wp-mobile-stage" id="wp-mobile-stage">
-                    <span class="wp-badge-label" style="font-size:.65rem;">📱 移动端</span>
                     <div class="wp-stage-overlay" id="wp-mobile-overlay"></div>
                     <div class="wp-mock-ui" style="padding:12px;">
                       <div class="wp-mock-nav" style="font-size:.65rem;padding:5px 9px;">
@@ -397,23 +400,29 @@
                 </div>
               </div>
 
-              <!-- 壁纸地址与上传 -->
+              <!-- 壁纸地址与上传（电脑端 / 手机端独立管理） -->
               <div class="form-grid-2">
                 <div class="form-group">
-                  <label for="wp-desktop-url">桌面端壁纸 URL（横版推荐 16:9）</label>
-                  <div class="wp-input-row">
-                    <input type="url" id="wp-desktop-url" class="input" placeholder="https://img.260607.best/i/...">
-                    <button class="btn btn-soft btn-sm" id="btn-upload-wp-desktop" title="上传本地图片作为桌面壁纸">
-                      <span class="ms">cloud_upload</span> 上传
+                  <label for="wp-desktop-url">🖥️ 电脑端壁纸 URL（横版推荐 16:9）</label>
+                  <input type="url" id="wp-desktop-url" class="input" placeholder="https://img.260607.best/i/...">
+                  <div class="wp-input-actions">
+                    <button class="btn btn-soft btn-xs" id="btn-upload-wp-desktop" type="button" title="上传本地图片作为电脑壁纸">
+                      <span class="ms">cloud_upload</span> 上传本地电脑壁纸
+                    </button>
+                    <button class="btn btn-ghost btn-xs" id="btn-pick-wp-desktop" type="button" title="从相册挑选电脑壁纸">
+                      <span class="ms">photo_library</span> 从相册挑选
                     </button>
                   </div>
                 </div>
                 <div class="form-group">
-                  <label for="wp-mobile-url">移动端壁纸 URL（竖版推荐 9:16）</label>
-                  <div class="wp-input-row">
-                    <input type="url" id="wp-mobile-url" class="input" placeholder="https://img.260607.best/i/...">
-                    <button class="btn btn-soft btn-sm" id="btn-upload-wp-mobile" title="上传本地图片作为手机壁纸">
-                      <span class="ms">cloud_upload</span> 上传
+                  <label for="wp-mobile-url">📱 手机端壁纸 URL（竖版推荐 9:16）</label>
+                  <input type="url" id="wp-mobile-url" class="input" placeholder="https://img.260607.best/i/...">
+                  <div class="wp-input-actions">
+                    <button class="btn btn-soft btn-xs" id="btn-upload-wp-mobile" type="button" title="上传本地图片作为手机壁纸">
+                      <span class="ms">cloud_upload</span> 上传本地手机壁纸
+                    </button>
+                    <button class="btn btn-ghost btn-xs" id="btn-pick-wp-mobile" type="button" title="从相册挑选手机壁纸">
+                      <span class="ms">photo_library</span> 从相册挑选
                     </button>
                   </div>
                 </div>
@@ -453,7 +462,7 @@
                   <h2><span class="ms">collections</span> 我的壁纸预设库</h2>
                   <p class="card-hint">点击任意预设卡片即可一键切换壁纸；也可以把当前搭配收藏进预设库。</p>
                 </div>
-                <div style="display:flex;gap:8px;align-items:center;">
+                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
                   <input type="text" id="new-preset-name" class="input" placeholder="给当前壁纸起个名字..." style="width:180px;padding:7px 12px;">
                   <button class="btn btn-soft btn-sm" id="btn-add-preset">
                     <span class="ms">bookmark_add</span> 存为预设
@@ -633,8 +642,11 @@
         <input type="text" class="editor-title-input" id="editor-title" placeholder="在这里输入文章标题...">
 
         <div class="editor-meta-grid">
-          <div class="form-group" style="margin-bottom:0;">
-            <label for="editor-slug">URL 标识 (slug) · <span id="slug-preview" style="font-weight:400;color:var(--accent);">/posts/untitled</span></label>
+          <div class="form-group" style="margin-bottom:0;min-width:0;">
+            <label for="editor-slug" style="display:flex;align-items:center;gap:6px;overflow:hidden;">
+              <span style="flex-shrink:0;">URL 标识</span>
+              <span id="slug-preview" style="font-weight:400;color:var(--accent);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">/posts/untitled</span>
+            </label>
             <input type="text" class="input" id="editor-slug" placeholder="my-article-slug">
           </div>
           <div class="form-group" style="margin-bottom:0;">
@@ -839,6 +851,6 @@
   <!-- Scripts (Pinned versions, no broken SRI hashes) -->
   <script src="https://cdn.jsdelivr.net/npm/easymde@2.18.0/dist/easymde.min.js" crossorigin="anonymous"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" crossorigin="anonymous"></script>
-  <script src="/admin/admin.js?v=2"></script>
+  <script src="/admin/admin.js?v=4"></script>
 </body>
 </html>

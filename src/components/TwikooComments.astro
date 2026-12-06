@@ -20,91 +20,150 @@ const { class: className = '' } = Astro.props;
   }
 </script>
 
-<div id="tcomment" class={className}></div>
+<div id="tcomment" class={className}>
+  <div id="twikoo-status" class="text-sm text-[rgb(var(--fg-soft))] py-6 text-center opacity-75">
+    正在加载评论区…
+  </div>
+</div>
 
 <script is:inline>
   (function () {
-    // 防止重复初始化
     if (window.__twikoo_loaded__) return;
     var box = document.getElementById('tcomment');
     if (!box) return;
 
-    function loadTwikoo() {
-      var src = 'https://cdn.jsdelivr.net/npm/twikoo@1.7.13/dist/twikoo.min.js';
+    var CDN_LIST = [
+      'https://cdn.jsdelivr.net/npm/twikoo@1.7.13/dist/twikoo.min.js',
+      'https://unpkg.com/twikoo@1.7.13/dist/twikoo.min.js',
+      'https://cdn.staticfile.net/twikoo/1.7.13/twikoo.min.js'
+    ];
 
-      function runTwikoo() {
-        var config = window.__TWIKOO_CONFIG__ || {
-          envId: 'https://your-twikoo.vercel.app',
-          lang: 'zh-CN',
-          sort: 'desc',
-          emoticon: [
-            'https://cdn.jsdelivr.net/gh/qcm/qq_emoji@master/dist/qq_emoji/all.gif'
-          ]
-        };
-        if (typeof twikoo !== 'undefined') {
-          twikoo.init({
-            el: '#tcomment',
-            ...config
-          });
-          window.__twikoo_loaded__ = true;
-        }
+    function showRetry(reason) {
+      var st = document.getElementById('twikoo-status');
+      if (!st) {
+        st = document.createElement('div');
+        st.id = 'twikoo-status';
+        st.className = 'text-sm text-[rgb(var(--fg-soft))] py-6 text-center';
+        box.appendChild(st);
       }
+      st.innerHTML =
+        '<p class="mb-3 opacity-80">' + (reason || '评论区加载较慢，可能是网络波动') + '</p>' +
+        '<button type="button" id="twikoo-retry-btn" class="px-4 py-1.5 rounded-full text-xs font-semibold border border-[rgb(var(--border))] hover:border-[rgb(var(--primary))] hover:text-[rgb(var(--primary))] transition-colors">重新加载评论区</button>';
+      var btn = document.getElementById('twikoo-retry-btn');
+      if (btn) {
+        btn.onclick = function () {
+          st.textContent = '正在重新加载评论区…';
+          loadFromCdn(0);
+        };
+      }
+    }
 
-      // 先抓取脚本内容，替换默认头像 CDN（weavatar.com 已挂），再执行
-      fetch(src, { credentials: 'omit' })
+    function runTwikoo() {
+      var config = window.__TWIKOO_CONFIG__ || {
+        envId: 'https://twikoo.260607.best',
+        lang: 'zh-CN'
+      };
+      if (typeof twikoo === 'undefined') {
+        showRetry('评论组件初始化失败');
+        return;
+      }
+      var st = document.getElementById('twikoo-status');
+      if (st) st.remove();
+      try {
+        twikoo.init({
+          el: '#tcomment',
+          envId: config.envId,
+          lang: config.lang || 'zh-CN'
+        });
+        window.__twikoo_loaded__ = true;
+      } catch (e) {
+        showRetry('评论区初始化异常，请点击重试');
+      }
+    }
+
+    function loadScriptTag(src) {
+      return new Promise(function (resolve, reject) {
+        var s = document.createElement('script');
+        var done = false;
+        var timer = setTimeout(function () {
+          if (done) return;
+          done = true;
+          if (s.parentNode) s.parentNode.removeChild(s);
+          reject(new Error('timeout'));
+        }, 8000);
+        s.src = src;
+        s.async = true;
+        s.crossOrigin = 'anonymous';
+        s.onload = function () {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          resolve();
+        };
+        s.onerror = function () {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          if (s.parentNode) s.parentNode.removeChild(s);
+          reject(new Error('load error'));
+        };
+        document.head.appendChild(s);
+      });
+    }
+
+    function loadFromCdn(index) {
+      if (typeof twikoo !== 'undefined') {
+        runTwikoo();
+        return;
+      }
+      if (index >= CDN_LIST.length) {
+        showRetry('评论区资源加载超时，请点击重试');
+        return;
+      }
+      var src = CDN_LIST[index];
+      var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      var fetchTimer = controller ? setTimeout(function () { controller.abort(); }, 7000) : null;
+
+      fetch(src, { credentials: 'omit', signal: controller ? controller.signal : undefined })
         .then(function (r) {
-          // 安全检查：拒绝非 JS 响应（防止 CDN 劫持返回 HTML 钓鱼页）
+          if (fetchTimer) clearTimeout(fetchTimer);
+          if (!r.ok) throw new Error('HTTP ' + r.status);
           var ct = r.headers.get('content-type') || '';
           if (!ct.includes('javascript') && !ct.includes('json') && !ct.includes('text/plain')) {
-            throw new Error('Unexpected content type: ' + ct);
+            throw new Error('Unexpected content type');
           }
           return r.text();
         })
         .then(function (code) {
-          // 安全检查：拒绝 HTML 响应（防止中间人注入）
           if (/^\s*<!doctype\s*html/i.test(code) || /^\s*<html/i.test(code)) {
-            throw new Error('HTML response rejected');
+            throw new Error('HTML rejected');
           }
-          // 默认头像 CDN 从坏的 weavatar.com 改为 cravatar.cn（国内可用）
           code = code.replace(/weavatar\.com/g, 'cravatar.cn');
           var blob = new Blob([code], { type: 'application/javascript' });
           var url = URL.createObjectURL(blob);
-          var s = document.createElement('script');
-          s.src = url;
-          s.onload = function () {
+          return loadScriptTag(url).then(function () {
             URL.revokeObjectURL(url);
-            if (s.parentNode) s.parentNode.removeChild(s);
             runTwikoo();
-          };
-          s.onerror = function () {
+          }, function (err) {
             URL.revokeObjectURL(url);
-            if (s.parentNode) s.parentNode.removeChild(s);
-          };
-          document.head.appendChild(s);
+            throw err;
+          });
         })
         .catch(function () {
-          // fetch 失败时降级直接加载原脚本
-          var s = document.createElement('script');
-          s.src = src;
-          s.crossOrigin = 'anonymous';
-          s.onload = function () {
-            if (s.parentNode) s.parentNode.removeChild(s);
-            runTwikoo();
-          };
-          s.onerror = function () {
-            if (s.parentNode) s.parentNode.removeChild(s);
-          };
-          document.head.appendChild(s);
+          if (fetchTimer) clearTimeout(fetchTimer);
+          loadScriptTag(src).then(runTwikoo, function () {
+            loadFromCdn(index + 1);
+          });
         });
     }
 
-    // 懒加载：评论区滚近视口（提前 600px）才开始拉取 SDK，避免首屏抢带宽
     var started = false;
     function startOnce() {
       if (started) return;
       started = true;
-      loadTwikoo();
+      loadFromCdn(0);
     }
+
     if (!('IntersectionObserver' in window)) {
       startOnce();
     } else {
@@ -116,19 +175,16 @@ const { class: className = '' } = Astro.props;
             break;
           }
         }
-      }, { rootMargin: '600px 0px' });
+      }, { rootMargin: '800px 0px' });
       lazyIO.observe(box);
+      // 兜底：若页面很短或 IO 未及时触发，2 秒后自动加载
+      setTimeout(startOnce, 2000);
     }
 
-    // 监听主题切换，同步更新 Twikoo 主题
     function updateTwikooTheme() {
       if (typeof twikoo === 'undefined') return;
       var theme = document.documentElement.classList.contains('dark') ? 'dark' : 'light';
-      try {
-        twikoo.setDarkMode(theme);
-      } catch (e) {
-        // twikoo 可能还没完全初始化，忽略
-      }
+      try { twikoo.setDarkMode(theme); } catch (e) {}
     }
     document.getElementById('theme-toggle')?.addEventListener('click', function () {
       setTimeout(updateTwikooTheme, 100);

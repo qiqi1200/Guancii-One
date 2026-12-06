@@ -908,11 +908,12 @@
         'words',
         {
           className: 'estt-readtime',
-          defaultValue: '0 min read',
-          onUpdate: function (cm) {
-            const text = cm.getValue().replace(/\s+/g, '');
+          defaultValue: (el) => { el.textContent = '约 1 分钟阅读'; },
+          onUpdate: (el) => {
+            const raw = easyMDE ? easyMDE.value() : '';
+            const text = raw.replace(/\s+/g, '');
             const min = Math.max(1, Math.round(text.length / 400));
-            this.element.textContent = `约 ${min} 分钟阅读`;
+            el.textContent = `约 ${min} 分钟阅读`;
           },
         },
       ],
@@ -1425,14 +1426,17 @@
   }
 
   // ---------- Insert Media Modal ----------
-  function openMediaModal() {
+  let mediaPickMode = 'editor'; // 'editor' | 'wp-desktop' | 'wp-mobile'
+
+  function openMediaModal(mode = 'editor', initialTab = 'upload') {
+    mediaPickMode = mode;
     $('upload-progress').innerHTML = '';
     $('media-url').value = '';
     $('media-alt').value = '';
     $('media-caption').value = '';
     $('url-live-preview').classList.add('hidden');
     $('media-modal').classList.add('show');
-    switchMediaTab('upload');
+    switchMediaTab(initialTab);
   }
   function closeMediaModal() {
     $('media-modal').classList.remove('show');
@@ -1447,8 +1451,8 @@
   document.querySelectorAll('[data-mtab]').forEach((b) => b.addEventListener('click', () => switchMediaTab(b.dataset.mtab)));
   $('media-close').addEventListener('click', closeMediaModal);
   $('media-modal').addEventListener('click', (e) => { if (e.target === $('media-modal')) closeMediaModal(); });
-  $('btn-editor-insert-img').addEventListener('click', openMediaModal);
-  $('bar-insert-img').addEventListener('click', openMediaModal);
+  $('btn-editor-insert-img').addEventListener('click', () => openMediaModal('editor', 'upload'));
+  $('bar-insert-img').addEventListener('click', () => openMediaModal('editor', 'upload'));
 
   // URL Tab 实时预览图下说明
   function updateUrlLivePreview() {
@@ -1504,6 +1508,22 @@
     const p = (dataFiles.gallery.json?.photos || [])[Number(item.dataset.pickIdx)];
     if (!p) return;
     closeMediaModal();
+    if (mediaPickMode === 'wp-desktop') {
+      $('wp-desktop-url').value = p.src;
+      updateWallpaperLivePreview();
+      renderWallpaperPresets();
+      toast('已从相册设置电脑端壁纸，记得点击「保存外观与站点配置」', 'success');
+      mediaPickMode = 'editor';
+      return;
+    }
+    if (mediaPickMode === 'wp-mobile') {
+      $('wp-mobile-url').value = p.src;
+      updateWallpaperLivePreview();
+      renderWallpaperPresets();
+      toast('已从相册设置手机端壁纸，记得点击「保存外观与站点配置」', 'success');
+      mediaPickMode = 'editor';
+      return;
+    }
     const capDefault = [p.alt, p.location].filter(Boolean).join(' · ');
     openCaptionModal([{ url: p.src, alt: p.alt || '', caption: capDefault, mode: 'insert' }]);
   });
@@ -2079,6 +2099,7 @@
     ensureSiteShape();
     const presets = dataFiles.site.json.wallpaper.presets || [];
     const curDesk = $('wp-desktop-url').value.trim();
+    const curMob = $('wp-mobile-url').value.trim();
     const grid = $('wp-presets-grid');
     if (!presets.length) {
       grid.innerHTML = '<div style="font-size:.82rem;color:var(--fg-muted);">暂无壁纸预设</div>';
@@ -2087,11 +2108,21 @@
     grid.innerHTML = presets
       .map(
         (p, idx) => `
-      <div class="preset-card ${p.desktop === curDesk ? 'active' : ''}" data-preset-idx="${idx}">
-        <img class="preset-thumb" src="${escAttr(p.desktop)}" alt="${escAttr(p.name)}">
-        <div class="preset-foot">
-          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(p.name)}</span>
-          <button class="btn btn-danger-soft btn-xs preset-del" data-del-idx="${idx}" title="移除预设">×</button>
+      <div class="preset-card ${p.desktop === curDesk && (p.mobile || p.desktop) === curMob ? 'active' : ''}" data-preset-idx="${idx}">
+        <div style="display:grid;grid-template-columns:1fr 54px;gap:2px;background:var(--border);">
+          <img class="preset-thumb" src="${escAttr(p.desktop)}" alt="${escAttr(p.name)} 电脑">
+          <img class="preset-thumb" src="${escAttr(p.mobile || p.desktop)}" alt="${escAttr(p.name)} 手机" style="object-position:center top;">
+        </div>
+        <div class="preset-foot" style="flex-direction:column;align-items:stretch;gap:6px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(p.name)}</span>
+            <button class="btn btn-danger-soft btn-xs preset-del" data-del-idx="${idx}" title="移除预设">×</button>
+          </div>
+          <div style="display:flex;gap:4px;">
+            <button class="btn btn-ghost btn-xs preset-apply-desk" data-idx="${idx}" type="button" style="flex:1;padding:3px 6px;">换电脑</button>
+            <button class="btn btn-ghost btn-xs preset-apply-mob" data-idx="${idx}" type="button" style="flex:1;padding:3px 6px;">换手机</button>
+            <button class="btn btn-soft btn-xs preset-apply-both" data-idx="${idx}" type="button" style="flex:1;padding:3px 6px;">双端</button>
+          </div>
         </div>
       </div>`
       )
@@ -2108,15 +2139,26 @@
       toast('已移除预设（记得点右上角保存生效）', 'info');
       return;
     }
+    const deskBtn = e.target.closest('.preset-apply-desk');
+    const mobBtn = e.target.closest('.preset-apply-mob');
+    const bothBtn = e.target.closest('.preset-apply-both');
     const card = e.target.closest('.preset-card');
     if (!card) return;
     const p = dataFiles.site.json.wallpaper.presets[Number(card.dataset.presetIdx)];
     if (!p) return;
-    $('wp-desktop-url').value = p.desktop || '';
-    $('wp-mobile-url').value = p.mobile || p.desktop || '';
+    if (deskBtn) {
+      $('wp-desktop-url').value = p.desktop || '';
+      toast(`已将「${p.name}」设为电脑端壁纸`, 'success');
+    } else if (mobBtn) {
+      $('wp-mobile-url').value = p.mobile || p.desktop || '';
+      toast(`已将「${p.name}」设为手机端壁纸`, 'success');
+    } else {
+      $('wp-desktop-url').value = p.desktop || '';
+      $('wp-mobile-url').value = p.mobile || p.desktop || '';
+      toast(`已将「${p.name}」应用到电脑端与手机端`, 'success');
+    }
     updateWallpaperLivePreview();
     renderWallpaperPresets();
-    toast(`已切换壁纸预设「${p.name}」`, 'success');
   });
 
   $('btn-add-preset').addEventListener('click', () => {
@@ -2131,9 +2173,11 @@
     toast(`已收藏预设「${name}」`, 'success');
   });
 
-  // 上传壁纸 / 头像
+  // 上传壁纸 / 从相册选壁纸 / 头像
   $('btn-upload-wp-desktop').addEventListener('click', () => { wpUploadTarget = 'desktop'; $('wp-file-input').click(); });
   $('btn-upload-wp-mobile').addEventListener('click', () => { wpUploadTarget = 'mobile'; $('wp-file-input').click(); });
+  $('btn-pick-wp-desktop').addEventListener('click', () => openMediaModal('wp-desktop', 'gallery'));
+  $('btn-pick-wp-mobile').addEventListener('click', () => openMediaModal('wp-mobile', 'gallery'));
   $('btn-upload-avatar').addEventListener('click', () => { wpUploadTarget = 'avatar'; $('wp-file-input').click(); });
 
   $('wp-file-input').addEventListener('change', async (e) => {
