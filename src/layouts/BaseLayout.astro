@@ -24,6 +24,15 @@ const {
 
 const fullTitle = title ? `${title} · ${SITE.title}` : SITE.title;
 const canonical = new URL(Astro.url.pathname, Astro.site);
+
+// 壁纸与遮罩配置（从 src/site.json 读取，可在后台「壁纸与外观」随时更换）
+const wallpaperDesktop = SITE.wallpaper?.desktop || 'https://img.260607.best/i/20260822051329_tik6.jpg';
+const wallpaperMobile = SITE.wallpaper?.mobile || 'https://img.260607.best/i/20260915142150_9krd.jpg';
+const overlayLight = SITE.wallpaper?.overlayOpacityLight ?? 0.08;
+const overlayDark = SITE.wallpaper?.overlayOpacityDark ?? 0.28;
+const veilLight = SITE.wallpaper?.veilOpacityLight ?? 0.85;
+const veilDark = SITE.wallpaper?.veilOpacityDark ?? 0.66;
+const wallpaperStyle = `--wp-overlay-light:${overlayLight};--wp-overlay-dark:${overlayDark};--wp-veil-light:${veilLight};--wp-veil-dark:${veilDark};`;
 ---
 <!doctype html>
 <html lang="zh-CN" class="scroll-smooth">
@@ -60,8 +69,8 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
 
     <!-- 预加载壁纸（按设备二选一，不随主题切换；media 确保只下载当前端那张。
          断点与 picture 的 max-width:768px 无缝衔接，缩放产生的非整数视口也不漏预载） -->
-    <link rel="preload" as="image" href="https://img.260607.best/i/20260822051329_tik6.jpg" media="(min-width: 768.01px)" fetchpriority="high" />
-    <link rel="preload" as="image" href="https://img.260607.best/i/20260915142150_9krd.jpg" media="(max-width: 768px)" fetchpriority="high" />
+    <link rel="preload" as="image" href={wallpaperDesktop} media="(min-width: 768.01px)" fetchpriority="high" />
+    <link rel="preload" as="image" href={wallpaperMobile} media="(max-width: 768px)" fetchpriority="high" />
 
     <!-- 字体：Montserrat + 手写体 Architects Daughter + Material Symbols
          图标字体轴收窄为实际使用的值（opsz 24 / wght 400 / GRAD 0），
@@ -99,7 +108,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
       });
     </script>
   </head>
-  <body class:list={['min-h-screen flex flex-col bg-[rgb(var(--bg))] text-[rgb(var(--fg))] transition-colors', veil && 'bg-veil']}>
+  <body style={wallpaperStyle} class:list={['min-h-screen flex flex-col bg-[rgb(var(--bg))] text-[rgb(var(--fg))] transition-colors', veil && 'bg-veil']}>
     <!-- 入场动画：手写「Guancii的秘密基地」（每会话一次，≤2s） -->
     <EntryAnimation />
 
@@ -113,10 +122,10 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
          picture+source：桌面端/移动端各只下载一张壁纸 -->
     <div id="bg-layer" aria-hidden="true">
       <picture>
-        <source srcset="https://img.260607.best/i/20260915142150_9krd.jpg" media="(max-width: 768px)" />
+        <source srcset={wallpaperMobile} media="(max-width: 768px)" />
         <img
           class="bg-desktop"
-          src="https://img.260607.best/i/20260822051329_tik6.jpg"
+          src={wallpaperDesktop}
           alt=""
           decoding="async"
           fetchpriority="high"
@@ -593,19 +602,19 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
   #bg-overlay {
     position: absolute;
     inset: 0;
-    background: rgb(var(--bg) / 0.08);
+    background: rgb(var(--bg) / var(--wp-overlay-light, 0.08));
     transition: background 0.9s cubic-bezier(0.23, 1, 0.32, 1);
   }
   :global(.dark) #bg-overlay {
-    background: rgb(17 19 28 / 0.28);
+    background: rgb(17 19 28 / var(--wp-overlay-dark, 0.28));
   }
 
   /* ── 文章页背景遮盖（veil）— 壁纸隐约可见，长文阅读更专注 ── */
   body.bg-veil #bg-overlay {
-    background: rgb(var(--bg) / 0.85);
+    background: rgb(var(--bg) / var(--wp-veil-light, 0.85));
   }
   :global(html.dark) body.bg-veil #bg-overlay {
-    background: rgb(17 19 28 / 0.66);
+    background: rgb(17 19 28 / var(--wp-veil-dark, 0.66));
   }
 
   /* ── 移动端（≤768px）：竖版壁纸取景（GPU 合成层已全局启用） ── */

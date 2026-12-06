@@ -22,5 +22,35 @@
     "enabled": true,
     "envId": "https://twikoo.260607.best",
     "lang": "zh-CN"
+  },
+  "wallpaper": {
+    "desktop": "https://img.260607.best/i/20260822051329_tik6.jpg",
+    "mobile": "https://img.260607.best/i/20260915142150_9krd.jpg",
+    "overlayOpacityLight": 0.08,
+    "overlayOpacityDark": 0.28,
+    "veilOpacityLight": 0.85,
+    "veilOpacityDark": 0.66,
+    "presets": [
+      {
+        "name": "默认壁纸",
+        "desktop": "https://img.260607.best/i/20260822051329_tik6.jpg",
+        "mobile": "https://img.260607.best/i/20260915142150_9krd.jpg"
+      },
+      {
+        "name": "大美宁河",
+        "desktop": "https://img.260607.best/i/20260823033743_jlj2.jpg",
+        "mobile": "https://img.260607.best/i/20260822082649_vwh9.jpg"
+      },
+      {
+        "name": "天津海河",
+        "desktop": "https://img.260607.best/i/20260823033751_i2g0.jpg",
+        "mobile": "https://img.260607.best/i/20260822082649_vwh9.jpg"
+      },
+      {
+        "name": "姥姥家 · 四平",
+        "desktop": "https://img.260607.best/i/20260823033607_xqas.jpg",
+        "mobile": "https://img.260607.best/i/20260822082649_vwh9.jpg"
+      }
+    ]
   }
 }

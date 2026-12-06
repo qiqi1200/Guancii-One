@@ -2,2695 +2,843 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval' cdn.jsdelivr.net cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' cdn.jsdelivr.net cdnjs.cloudflare.com fonts.googleapis.com; connect-src api.github.com https:; img-src 'self' data: blob: https:; font-src 'self' cdn.jsdelivr.net cdnjs.cloudflare.com fonts.gstatic.com; frame-src 'none';">
-  <title>博客管理后台 — guancii</title>
-  <!-- EasyMDE -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/easymde/dist/easymde.min.css" integrity="sha256-bu42NAQyd21oLnNy7Ep+spvk/bP/raMsC/peMaXvNKI=" crossorigin="anonymous">
-  <!-- Blog Fonts：Montserrat + 手写体（与博客一致） -->
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&family=Architects+Daughter&display=swap">
-  <!-- Highlight.js for code in preview -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" integrity="sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=" crossorigin="anonymous">
-
-  <style>
-    /* ======================= Reset & Variables ======================= */
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    /* Guancii 主题令牌 — 浅色：克莱因蓝 × 米绿纸感；深色：爱马仕橙 × 深蓝夜 */
-    :root {
-      --green: #012696;
-      --green-light: #1e40d4;
-      --green-dark: #001a6e;
-      --cream: #f0f6f1;
-      --cream-dark: #e2ece5;
-      --orange: #d94f2b;
-      --orange-light: #e8653f;
-      --gray: #4c5a7a;
-      --gray-light: #8a93ad;
-      --gray-bg: #f5f8f6;
-      --border: #dbe4ee;
-      --radius: 12px;
-      --radius-lg: 16px;
-      --surface: #ffffff;
-      --page-bg: #edf3ee;
-      --hover-row: #f7faf8;
-      --focus-ring: 0 0 0 3px rgba(1,38,150,.13);
-      --info: #2563eb;
-      --shadow: 0 1px 3px rgba(12,26,74,.06), 0 1px 2px rgba(12,26,74,.05);
-      --shadow-lg: 0 10px 30px -12px rgba(12,26,74,.18);
-      --font: "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
-      --hand: 'Architects Daughter', 'Ma Shan Zheng', cursive;
-      --ease: cubic-bezier(0.23, 1, 0.32, 1);
-      --transition: .25s var(--ease);
-    }
-    [data-theme="dark"] {
-      --green: #ff770f;
-      --green-light: #ff9440;
-      --green-dark: #ffb066;
-      --cream: #161a3d;
-      --cream-dark: #20264f;
-      --orange: #ff6a33;
-      --orange-light: #ff8547;
-      --gray: #aab2d5;
-      --gray-light: #767ea8;
-      --gray-bg: #10132e;
-      --border: #2b3057;
-      --surface: #0e1130;
-      --page-bg: #05071c;
-      --hover-row: #171b40;
-      --focus-ring: 0 0 0 3px rgba(255,119,15,.16);
-      --info: #60a5fa;
-      --shadow: 0 1px 3px rgba(0,0,0,.35);
-      --shadow-lg: 0 12px 34px -12px rgba(0,0,0,.55);
-    }
-    html { font-size: 15px; }
-    body {
-      font-family: var(--font);
-      background: var(--page-bg);
-      color: #1c2340;
-      min-height: 100vh;
-      line-height: 1.6;
-      transition: background .3s var(--ease), color .3s var(--ease);
-    }
-    [data-theme="dark"] body { color: #dfe3f5; }
-    a { color: var(--green); text-decoration: none; transition: color var(--transition); }
-    a:hover { color: var(--green-light); }
-
-    /* ======================= Utility ======================= */
-    .hidden { display: none !important; }
-    .btn {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 8px 18px; border: none; border-radius: 999px;
-      font-size: .9rem; font-weight: 600; cursor: pointer;
-      transition: all var(--transition);
-      font-family: inherit;
-    }
-    .btn:disabled { opacity: .5; cursor: not-allowed; }
-    .btn-primary {
-      background: var(--green); color: #fff;
-      box-shadow: 0 4px 14px -6px rgb(1 38 150 / .5);
-    }
-    [data-theme="dark"] .btn-primary { box-shadow: 0 4px 14px -6px rgb(255 119 15 / .45); }
-    .btn-primary:hover:not(:disabled) { background: var(--green-light); transform: translateY(-1px); }
-    .btn-danger {
-      background: var(--orange); color: #fff;
-    }
-    .btn-danger:hover:not(:disabled) { background: var(--orange-light); }
-    .btn-ghost {
-      background: transparent; color: var(--gray);
-      border: 1px solid var(--border);
-    }
-    .btn-ghost:hover { background: var(--cream); color: var(--green-dark); border-color: var(--green); }
-    [data-theme="dark"] .btn-ghost:hover { color: var(--green-dark); }
-    .btn-sm { padding: 5px 12px; font-size: .82rem; }
-
-    .input, .textarea, .select {
-      width: 100%; padding: 9px 12px; border: 1px solid var(--border);
-      border-radius: var(--radius); font-size: .9rem; font-family: inherit;
-      background: var(--surface); color: inherit; transition: border-color var(--transition), box-shadow var(--transition), background var(--transition);
-    }
-    .input::placeholder, .textarea::placeholder { color: var(--gray-light); }
-    .input:focus, .textarea:focus { outline: none; border-color: var(--green); box-shadow: var(--focus-ring); }
-    .textarea { resize: vertical; min-height: 80px; }
-
-    .badge {
-      display: inline-block; padding: 2px 10px; border-radius: 20px;
-      font-size: .75rem; font-weight: 500;
-    }
-    .badge-draft { background: #fef3c7; color: #92400e; }
-    .badge-published { background: var(--cream); color: var(--green-dark); border: 1px solid var(--cream-dark); }
-    [data-theme="dark"] .badge-draft { background: #3a2c0a; color: #fbbf24; }
-
-    /* ====================== Toast ======================== */
-    #toast-container {
-      position: fixed; top: 20px; right: 20px; z-index: 9999;
-      display: flex; flex-direction: column; gap: 8px;
-    }
-    .toast {
-      padding: 12px 20px; border-radius: var(--radius);
-      color: #fff; font-size: .88rem; font-weight: 500;
-      box-shadow: var(--shadow-lg); animation: slideIn .3s ease;
-      max-width: 380px;
-    }
-    .toast-success { background: var(--green); }
-    .toast-error { background: var(--orange); }
-    .toast-info { background: #2563eb; }
-    @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
-
-    /* ====================== Views ======================== */
-    .view { display: none; }
-    .view.active { display: block; }
-
-    /* ====================== Login ======================== */
-    #view-login {
-      align-items: center; justify-content: center;
-      min-height: 100vh; padding: 20px;
-    }
-    #view-login.active { display: flex; }
-    .login-card {
-      background: var(--surface); padding: 40px; border-radius: var(--radius-lg);
-      box-shadow: var(--shadow-lg); width: 100%; max-width: 440px;
-      border: 1px solid var(--border);
-    }
-    .login-card h1 {
-      font-family: var(--hand);
-      font-size: 1.7rem; color: var(--green-dark); margin-bottom: 4px;
-    }
-    .login-card p { color: var(--gray); margin-bottom: 24px; font-size: .9rem; }
-    .login-card .form-group { margin-bottom: 16px; }
-    .login-card label { display: block; font-size: .82rem; font-weight: 500; color: #555; margin-bottom: 4px; }
-    .login-card .btn { width: 100%; justify-content: center; padding: 11px; margin-top: 8px; }
-    .login-card .help-link { display: block; text-align: center; margin-top: 12px; font-size: .82rem; color: var(--gray-light); }
-    .login-card .help-link:hover { color: var(--green); }
-    .login-status { margin-top: 12px; padding: 10px 14px; border-radius: var(--radius); font-size: .85rem; display: none; }
-    .login-status.error { display: block; background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
-    .login-status.success { display: block; background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
-
-    /* ====================== Dashboard ======================== */
-    .admin-header {
-      background: var(--surface); border-bottom: 1px solid var(--border);
-      padding: 0 24px; height: 56px; display: flex;
-      align-items: center; justify-content: space-between; gap: 16px;
-      position: sticky; top: 0; z-index: 100;
-      transition: background var(--transition), border-color var(--transition);
-    }
-    .admin-header .brand { font-family: var(--hand); font-weight: 400; font-size: 1.15rem; color: var(--green-dark); white-space: nowrap; }
-    .admin-header .brand small { font-weight: 400; color: var(--gray-light); font-size: .82rem; margin-left: 4px; font-family: var(--font); }
-    .admin-header .header-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
-    .admin-header .user-info { font-size: .82rem; color: var(--gray); }
-
-    /* Tab 切换（文章 / 说说 / 数据） */
-    .tab-bar { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
-    .tab-bar::-webkit-scrollbar { display: none; }
-    .tab-btn {
-      padding: 6px 16px; border-radius: 999px; border: none; cursor: pointer;
-      font-size: .86rem; font-weight: 600; font-family: inherit;
-      color: var(--gray); background: transparent; transition: all var(--transition);
-      white-space: nowrap;
-    }
-    .tab-btn:hover { background: var(--cream); color: var(--green-dark); }
-    .tab-btn.active { background: var(--green); color: #fff; box-shadow: 0 3px 10px -4px rgb(1 38 150 / .5); }
-    [data-theme="dark"] .tab-btn.active { box-shadow: 0 3px 10px -4px rgb(255 119 15 / .45); }
-
-    .dashboard-content { max-width: 1200px; margin: 0 auto; padding: 24px; }
-
-    .stats-row {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-      gap: 16px; margin-bottom: 24px;
-    }
-    .stat-card {
-      background: var(--surface); border-radius: var(--radius-lg); padding: 16px 20px;
-      box-shadow: var(--shadow); border: 1px solid var(--border);
-    }
-    .stat-card .num { font-family: var(--hand); font-size: 1.7rem; color: var(--green-dark); }
-    .stat-card .label { font-size: .8rem; color: var(--gray); margin-top: 2px; }
-
-    .toolbar {
-      display: flex; align-items: center; justify-content: space-between;
-      flex-wrap: wrap; gap: 12px; margin-bottom: 16px;
-    }
-    .toolbar .search-box {
-      flex: 1; min-width: 200px; max-width: 360px; position: relative;
-    }
-    .toolbar .search-box input { padding-left: 32px; }
-    .toolbar .search-box .icon {
-      position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
-      color: var(--gray-light); font-style: normal;
-    }
-
-    .posts-table {
-      background: var(--surface); border-radius: var(--radius-lg); box-shadow: var(--shadow);
-      overflow: hidden; border: 1px solid var(--border);
-    }
-    .posts-table table { width: 100%; border-collapse: collapse; }
-    .posts-table th {
-      text-align: left; padding: 12px 16px; font-size: .8rem;
-      font-weight: 600; color: var(--gray); text-transform: uppercase;
-      letter-spacing: .5px; border-bottom: 1px solid var(--border);
-      background: var(--cream);
-    }
-    .posts-table td {
-      padding: 14px 16px; border-bottom: 1px solid var(--cream-dark);
-      font-size: .88rem; vertical-align: middle;
-    }
-    .posts-table tr:last-child td { border-bottom: none; }
-    .posts-table tr:hover td { background: var(--hover-row); }
-    .posts-table .post-title { font-weight: 600; color: var(--green-dark); cursor: pointer; }
-    .posts-table .post-title:hover { color: var(--orange); }
-    .posts-table .post-date { color: var(--gray); font-size: .82rem; white-space: nowrap; }
-    .posts-table .post-tags { display: flex; flex-wrap: wrap; gap: 4px; }
-    .posts-table .post-tags .tag {
-      padding: 1px 8px; border-radius: 4px; font-size: .72rem;
-      background: var(--gray-bg); color: var(--gray);
-    }
-    .posts-table .actions { display: flex; gap: 6px; }
-    .empty-state {
-      text-align: center; padding: 60px 20px; color: var(--gray-light);
-    }
-    .empty-state .big-icon { font-size: 3rem; margin-bottom: 12px; }
-    .empty-state p { font-size: .95rem; }
-
-    /* ====================== Editor ======================== */
-    .editor-topbar {
-      background: var(--surface); border-bottom: 1px solid var(--border);
-      padding: 0 24px; height: 52px; display: flex;
-      align-items: center; justify-content: space-between;
-      position: sticky; top: 0; z-index: 100;
-      transition: background var(--transition), border-color var(--transition);
-    }
-    .editor-topbar .left { display: flex; align-items: center; gap: 12px; }
-    .editor-topbar .back-btn {
-      background: none; border: none; cursor: pointer; font-size: .9rem;
-      color: var(--gray); font-family: inherit; display: flex; align-items: center; gap: 4px;
-    }
-    .editor-topbar .back-btn:hover { color: var(--green-dark); }
-    .editor-topbar .save-status { font-size: .8rem; color: var(--gray-light); }
-
-    .editor-body { max-width: 1000px; margin: 0 auto; padding: 24px; }
-
-    .editor-field { margin-bottom: 16px; }
-    .editor-field label {
-      display: block; font-size: .8rem; font-weight: 600; color: #555;
-      margin-bottom: 4px;
-    }
-    .editor-field .slug-row { display: flex; align-items: center; gap: 8px; }
-    .editor-field .slug-row .slug-preview {
-      font-size: .8rem; color: var(--gray-light); white-space: nowrap;
-    }
-    .editor-field .slug-row .input { flex: 1; }
-    .editor-field-hint { font-size: .75rem; color: var(--gray-light); margin-top: 3px; }
-
-    .editor-title-input {
-      font-size: 1.3rem; font-weight: 700; padding: 12px 14px;
-      width: 100%; border: 1px solid var(--border); border-radius: var(--radius);
-      font-family: inherit; transition: border-color var(--transition), box-shadow var(--transition), background var(--transition);
-      background: var(--surface); color: inherit;
-    }
-    .editor-title-input:focus { outline: none; border-color: var(--green); box-shadow: var(--focus-ring); }
-
-    .field-row {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
-    }
-    @media (max-width: 640px) { .field-row { grid-template-columns: 1fr; } }
-
-    .cover-preview {
-      max-width: 200px; max-height: 100px; border-radius: 4px;
-      border: 1px solid var(--border); margin-top: 6px; display: none;
-    }
-    .cover-preview.show { display: block; }
-
-    .checkbox-row {
-      display: flex; align-items: center; gap: 8px;
-    }
-    .checkbox-row input[type="checkbox"] {
-      width: 18px; height: 18px; accent-color: var(--green); cursor: pointer;
-    }
-    .checkbox-row label { cursor: pointer; }
-
-    /* EasyMDE overrides */
-    .editor-body .EasyMDEContainer { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
-    .editor-body .EasyMDEContainer .editor-toolbar { border-bottom: 1px solid var(--border); background: var(--gray-bg); border-radius: var(--radius) var(--radius) 0 0; }
-    .editor-body .EasyMDEContainer .CodeMirror { border: none; min-height: 400px; }
-    .editor-body .EasyMDEContainer .editor-preview { background: var(--surface); }
-    .editor-body .EasyMDEContainer .editor-preview h1, .editor-body .EasyMDEContainer .editor-preview h2, .editor-body .EasyMDEContainer .editor-preview h3 { color: var(--green-dark); }
-    .editor-body .EasyMDEContainer .editor-preview code { background: var(--gray-bg); padding: 2px 6px; border-radius: 3px; font-size: .85em; }
-    .editor-body .EasyMDEContainer .editor-preview pre code { background: none; }
-
-    .editor-actions { margin-top: 20px; display: flex; gap: 12px; flex-wrap: wrap; }
-    .delete-section { margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--border); }
-    .delete-section .warning { font-size: .82rem; color: var(--gray); margin-bottom: 8px; }
-    .delete-section .delete-confirm-row { display: flex; align-items: center; gap: 8px; }
-
-    /* ====================== Modal ======================== */
-    .modal-overlay {
-      position: fixed; inset: 0; background: rgba(5,7,28,.45); backdrop-filter: blur(4px); z-index: 1000;
-      display: none; align-items: center; justify-content: center; padding: 20px;
-    }
-    .modal-overlay.show { display: flex; }
-    .modal-box {
-      background: var(--surface); border-radius: var(--radius-lg); padding: 28px; max-width: 440px;
-      width: 100%; box-shadow: var(--shadow-lg); border: 1px solid var(--border);
-    }
-    .modal-box h3 { font-size: 1.1rem; margin-bottom: 8px; }
-    .modal-box p { font-size: .9rem; color: var(--gray); margin-bottom: 20px; }
-    .modal-box .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
-
-    /* Deploy progress banner */
-    .deploy-banner { display: none; align-items: center; gap: 10px; padding: 10px 14px; border-radius: var(--radius); margin-bottom: 16px; font-size: .88rem; border: 1px solid var(--border); background: var(--surface); }
-    .deploy-banner.running { background: var(--cream); border-color: var(--green-light); color: var(--green-dark); }
-    .deploy-banner.success { background: var(--cream); border-color: var(--green); color: var(--green-dark); }
-    .deploy-banner.failure { background: rgba(217,79,43,.08); border-color: var(--orange); color: var(--orange); }
-    .deploy-banner .spinner { width: 14px; height: 14px; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; flex-shrink: 0; }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    .deploy-banner a { color: inherit; text-decoration: underline; margin-left: auto; font-size: .82rem; }
-    tr.row-highlight { animation: rowflash 2.4s ease-out; }
-    @keyframes rowflash { 0% { background: var(--cream-dark); } 100% { background: transparent; } }
-
-    /* ====================== 说说 & 数据编辑 ======================== */
-    .panel { display: none; }
-    .panel.active { display: block; }
-
-    .theme-toggle-btn {
-      background: transparent; border: 1px solid var(--border); cursor: pointer;
-      width: 34px; height: 34px; border-radius: 999px;
-      display: inline-flex; align-items: center; justify-content: center;
-      font-size: 1rem; transition: all var(--transition); font-family: inherit;
-    }
-    .theme-toggle-btn:hover { background: var(--cream); transform: rotate(15deg); }
-
-    .moment-composer {
-      background: var(--surface); border-radius: var(--radius-lg); padding: 18px;
-      box-shadow: var(--shadow); border: 1px solid var(--border); margin-bottom: 20px;
-    }
-    .moment-composer textarea {
-      width: 100%; min-height: 90px; resize: vertical;
-      border: 1px solid var(--border); border-radius: var(--radius);
-      padding: 10px 12px; font-family: inherit; font-size: .92rem;
-      background: var(--gray-bg); color: inherit; transition: all var(--transition);
-    }
-    .moment-composer textarea:focus { outline: none; border-color: var(--green); box-shadow: var(--focus-ring); background: var(--surface); }
-    .composer-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 10px; flex-wrap: wrap; }
-    .composer-foot .left { display: flex; align-items: center; gap: 8px; font-size: .82rem; color: var(--gray); }
-
-    .moments-list { display: flex; flex-direction: column; gap: 12px; }
-    .moment-item {
-      background: var(--surface); border-radius: var(--radius-lg); padding: 14px 18px;
-      box-shadow: var(--shadow); border: 1px solid var(--border);
-      display: flex; gap: 14px; align-items: flex-start;
-      animation: rowflash 2s ease-out;
-    }
-    .moment-item .m-date {
-      font-family: var(--hand); color: var(--green-dark); font-size: .9rem;
-      white-space: nowrap; padding-top: 2px; min-width: 92px;
-    }
-    .moment-item .m-text {
-      flex: 1; font-size: .92rem; line-height: 1.7;
-      white-space: pre-wrap; word-break: break-word;
-    }
-    .moment-item .m-actions { margin-left: auto; flex-shrink: 0; }
-
-    .data-card {
-      background: var(--surface); border-radius: var(--radius-lg);
-      box-shadow: var(--shadow); border: 1px solid var(--border);
-      padding: 20px 22px; margin-bottom: 24px;
-    }
-    .data-card > h2 { font-size: 1.02rem; margin-bottom: 2px; display: flex; align-items: center; gap: 8px; }
-    .data-card .hint { font-size: .8rem; color: var(--gray-light); margin-bottom: 14px; }
-    .data-rows { display: flex; flex-direction: column; }
-    .data-row {
-      padding: 12px 0; border-top: 1px dashed var(--border);
-      display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: start;
-    }
-    .g-thumb {
-      width: 76px; height: 48px; object-fit: cover; border-radius: 8px;
-      border: 1px solid var(--border); background: var(--gray-bg); display: block;
-    }
-    .row-fields { display: flex; flex-direction: column; gap: 6px; }
-    .f-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-    @media (max-width: 640px) { .f-grid { grid-template-columns: 1fr; } }
-    .row-del { align-self: start; }
-    .data-footer { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
-    .data-status { font-size: .82rem; color: var(--gray-light); }
-
-    /* 深色模式：EasyMDE / CodeMirror 跟随主题，避免白底黑字刺眼 */
-    [data-theme="dark"] .EasyMDEContainer .CodeMirror {
-      background: var(--surface); color: #e6e9f7;
-    }
-    [data-theme="dark"] .EasyMDEContainer .editor-toolbar {
-      background: var(--gray-bg); border-color: var(--border);
-    }
-    [data-theme="dark"] .EasyMDEContainer .editor-toolbar button { color: #aab2d5; }
-    [data-theme="dark"] .EasyMDEContainer .editor-toolbar button:hover { color: var(--green-dark); border-color: var(--border); }
-    [data-theme="dark"] .EasyMDEContainer .editor-statusbar { color: var(--gray-light); }
-    [data-theme="dark"] .CodeMirror-cursor { border-left-color: #ffb066; }
-    [data-theme="dark"] .CodeMirror-selected { background: #20264f; }
-    [data-theme="dark"] .CodeMirror-gutters { background: var(--gray-bg); border-color: var(--border); }
-    [data-theme="dark"] .editor-preview { background: var(--surface) !important; color: #dfe3f5; }
-    [data-theme="dark"] .editor-preview pre { background: var(--gray-bg); }
-    [data-theme="dark"] .editor-preview code { background: var(--cream); }
-
-    /* ====================== 插入图片 ======================== */
-    .media-tabs { display: flex; gap: 6px; margin-bottom: 16px; }
-    .media-tabs .tab-btn { padding: 5px 14px; font-size: .82rem; }
-    #drop-zone {
-      border: 2px dashed var(--border); border-radius: var(--radius-lg);
-      padding: 28px 16px; text-align: center; color: var(--gray);
-      cursor: pointer; transition: all var(--transition); font-size: .9rem;
-      line-height: 1.7;
-    }
-    #drop-zone small { color: var(--gray-light); font-size: .78rem; }
-    #drop-zone:hover, #drop-zone.dragover {
-      border-color: var(--green); background: var(--cream); color: var(--green-dark);
-    }
-    .upload-row {
-      display: flex; align-items: center; gap: 8px;
-      font-size: .82rem; padding: 7px 2px;
-      border-top: 1px dashed var(--border); word-break: break-all;
-    }
-    .upload-row:first-child { border-top: none; }
-    .upload-row .u-ok { color: var(--green-dark); }
-    [data-theme="dark"] .upload-row .u-ok { color: var(--green-dark); }
-    .upload-row .u-err { color: var(--orange); }
-    .upload-row .spinner { width: 12px; height: 12px; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; flex-shrink: 0; }
-    #mtab-url label { display: block; font-size: .8rem; font-weight: 600; margin: 12px 0 4px; }
-    #btn-insert-url { margin-top: 16px; width: 100%; justify-content: center; }
-
-    /* ---------- 图注：插入后逐张补说明 ---------- */
-    .cap-panel {
-      margin-top: 14px; padding: 14px; border-radius: var(--radius-lg);
-      background: var(--cream); border: 1px solid var(--border);
-    }
-    .cap-panel[hidden] { display: none; }
-    .cap-head {
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 10px; margin-bottom: 4px;
-    }
-    .cap-head strong { font-size: .88rem; font-weight: 600; }
-    .cap-hint { font-size: .76rem; color: var(--gray-light); margin: 0 0 12px; line-height: 1.6; }
-    .cap-item {
-      display: flex; align-items: center; gap: 10px;
-      padding: 8px 0; border-top: 1px dashed var(--border);
-    }
-    .cap-item:first-of-type { border-top: none; }
-    .cap-thumb {
-      width: 52px; height: 40px; flex-shrink: 0;
-      object-fit: cover; border-radius: 6px; border: 1px solid var(--border);
-      background: var(--surface);
-    }
-    .cap-fields { flex: 1; min-width: 0; }
-    .cap-fields .input { font-size: .8rem; padding: 6px 10px; }
-    .cap-fields .cap-alt { margin-bottom: 6px; }
-    .cap-fields .cap-text { font-family: var(--mono, monospace); }
-    .cap-actions { display: flex; gap: 8px; margin-top: 12px; }
-    .cap-actions .btn { flex: 1; justify-content: center; }
-    .cap-lock { font-size: .74rem; color: var(--gray-light); white-space: nowrap; }
-
-    /* 编辑器内选中 figure 时的视觉提示 */
-    .CodeMirror .cm-figure-active { background: rgba(120, 200, 160, .16); }
-
-    .storage-row { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; flex-wrap: wrap; }
-    .storage-label { font-size: .8rem; font-weight: 600; color: var(--gray); }
-    .storage-opt { display: inline-flex; align-items: center; gap: 5px; font-size: .84rem; cursor: pointer; color: var(--fg, inherit); }
-    .storage-opt input { accent-color: var(--green); cursor: pointer; }
-    #imgbed-config { margin-bottom: 12px; }
-    #imgbed-config .f-grid { grid-template-columns: 1fr 1fr; }
-
-    /* ====================== Responsive ======================== */
-    @media (max-width: 768px) {
-      .dashboard-content { padding: 16px; }
-      .editor-body { padding: 16px; }
-      .login-card { padding: 28px 20px; }
-      .posts-table th:nth-child(3), .posts-table td:nth-child(3) { display: none; }
-      .stats-row { grid-template-columns: repeat(2, 1fr); }
-      .admin-header { padding: 0 12px; flex-wrap: wrap; height: auto; padding-top: 10px; padding-bottom: 10px; row-gap: 8px; }
-      .editor-topbar { padding: 0 16px; }
-      .field-row { grid-template-columns: 1fr; }
-      .data-row { grid-template-columns: 1fr; }
-      .g-thumb { width: 100%; height: 90px; }
-    }
-  </style>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' 'unsafe-eval' cdn.jsdelivr.net cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' cdn.jsdelivr.net cdnjs.cloudflare.com fonts.googleapis.com; connect-src 'self' api.github.com https: http:; img-src 'self' data: blob: https: http:; font-src 'self' cdn.jsdelivr.net cdnjs.cloudflare.com fonts.gstatic.com; frame-src 'none';">
+  <title>博客工作台 — guancii 的小角落</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Architects+Daughter&family=Ma+Shan+Zheng&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0&display=swap">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/easymde@2.18.0/dist/easymde.min.css" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" crossorigin="anonymous">
+  <link rel="stylesheet" href="./admin.css">
 </head>
 <body>
+  <!-- 动态壁纸氛围层（实时同步当前博客壁纸） -->
+  <div id="studio-bg" aria-hidden="true"></div>
+  <div id="studio-bg-veil" aria-hidden="true"></div>
 
-  <!-- ====================== Toast Container ======================== -->
+  <!-- Toast 提示容器 -->
   <div id="toast-container"></div>
 
-  <!-- ====================== Confirm Modal ======================== -->
+  <!-- ====================== 确认弹窗 ======================== -->
   <div class="modal-overlay" id="confirm-modal">
-    <div class="modal-box">
-      <h3 id="modal-title">确认</h3>
-      <p id="modal-message">确定要执行此操作吗？</p>
+    <div class="modal-box" style="max-width:420px;">
+      <div class="modal-head">
+        <h3 id="modal-title">确认操作</h3>
+      </div>
+      <p id="modal-message" style="font-size:.9rem;color:var(--fg-soft);white-space:pre-line;"></p>
       <div class="modal-actions">
-        <button class="btn btn-ghost" id="modal-cancel">取消</button>
-        <button class="btn btn-danger" id="modal-confirm">确认删除</button>
+        <button class="btn btn-ghost btn-sm" id="modal-cancel">取消</button>
+        <button class="btn btn-danger btn-sm" id="modal-confirm">确认</button>
       </div>
     </div>
   </div>
 
-  <!-- ====================== View: Admin Gate (密码门禁) ======================== -->
+  <!-- ====================== View 1: 密码门禁 ======================== -->
   <div id="view-gate" class="view active">
-    <div class="login-card">
-      <h1>🔒 管理后台</h1>
-      <p>请输入管理员密码继续</p>
+    <div class="auth-card">
+      <div class="auth-brand">
+        <img class="auth-avatar" src="/avatar.jpg" alt="guancii" onerror="this.style.display='none'">
+        <div>
+          <h1>guancii 的秘密后台</h1>
+          <p class="auth-sub">验证身份后进入博客打理工作台</p>
+        </div>
+      </div>
       <form id="gate-form" autocomplete="off">
         <div class="form-group">
           <label for="admin-password">管理员密码</label>
-          <input type="password" id="admin-password" class="input" placeholder="请输入密码" required>
+          <input type="password" id="admin-password" class="input" placeholder="输入管理员密码（默认 guancii2026）" required autofocus>
         </div>
-        <button type="submit" class="btn btn-primary">🔓 验证</button>
+        <button type="submit" class="btn btn-primary full-btn">
+          <span class="ms">lock_open</span> 解锁进入
+        </button>
       </form>
       <div class="login-status" id="gate-status"></div>
+      <div class="auth-divider">或者直接体验</div>
+      <button type="button" class="btn btn-ghost full-btn" id="btn-gate-demo">
+        <span class="ms">science</span> 进入本地模拟打理模式（免密码/免 Token）
+      </button>
     </div>
   </div>
 
-  <!-- ====================== View: Login ======================== -->
+  <!-- ====================== View 2: GitHub 连接 / 模拟模式选择 ======================== -->
   <div id="view-login" class="view">
-    <div class="login-card">
-      <h1>📝 博客管理后台</h1>
-      <p>通过 GitHub API 管理你的博客文章</p>
+    <div class="auth-card">
+      <div class="auth-brand">
+        <img class="auth-avatar" src="/avatar.jpg" alt="guancii" onerror="this.style.display='none'">
+        <div>
+          <h1>连接博客仓库</h1>
+          <p class="auth-sub">通过 GitHub API 实时发布，或使用本地模拟模式</p>
+        </div>
+      </div>
       <form id="login-form" autocomplete="off">
         <div class="form-group">
           <label for="token">GitHub Personal Access Token</label>
-          <input type="password" id="token" class="input" placeholder="ghp_xxxxxxxxxxxx" required>
+          <input type="password" id="token" class="input" placeholder="ghp_xxxxxxxxxxxx 或 github_pat_..." required>
         </div>
-        <div class="form-group">
-          <label for="owner">仓库所有者</label>
-          <input type="text" id="owner" class="input" value="qiqi1200" placeholder="GitHub 用户名">
-        </div>
-        <div class="form-group">
-          <label for="repo">仓库名</label>
-          <input type="text" id="repo" class="input" value="Guancii-One" placeholder="仓库名称">
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="owner">仓库所有者</label>
+            <input type="text" id="owner" class="input" value="qiqi1200" placeholder="GitHub 用户名">
+          </div>
+          <div class="form-group">
+            <label for="repo">仓库名</label>
+            <input type="text" id="repo" class="input" value="Guancii-One" placeholder="仓库名称">
+          </div>
         </div>
         <div class="form-group">
           <label for="branch">分支</label>
           <input type="text" id="branch" class="input" value="main" placeholder="main">
         </div>
-        <button type="submit" class="btn btn-primary">🔗 连接 GitHub</button>
+        <button type="submit" class="btn btn-primary full-btn">
+          <span class="ms">hub</span> 连接 GitHub 仓库
+        </button>
       </form>
       <div class="login-status" id="login-status"></div>
-      <a class="help-link" href="https://github.com/settings/tokens?description=guancii-blog-admin&scopes=repo" target="_blank" rel="noopener">如何创建 Token？ →</a>
+      <a class="help-link" href="https://github.com/settings/tokens?description=guancii-blog-admin&scopes=repo" target="_blank" rel="noopener">如何创建带 repo 权限的 Token？ →</a>
+
+      <div class="auth-divider">不想配 Token？</div>
+      <button type="button" class="btn btn-soft full-btn" id="btn-enter-demo">
+        <span class="ms">auto_awesome</span> 启动本地模拟打理模式（完整体验写文/插图/换壁纸）
+      </button>
     </div>
   </div>
 
-  <!-- ====================== View: Dashboard ======================== -->
+  <!-- ====================== View 3: 主工作台 Dashboard ======================== -->
   <div id="view-dashboard" class="view">
-    <header class="admin-header">
-      <div class="brand">📝 guancii 博客 <small>管理后台</small></div>
-      <nav class="tab-bar" id="tab-bar">
-        <button class="tab-btn active" data-section="posts">📝 文章</button>
-        <button class="tab-btn" data-section="moments">💬 说说</button>
-        <button class="tab-btn" data-section="data">🗂️ 相册 · 友链</button>
-      </nav>
-      <div class="header-actions">
-        <span class="user-info" id="header-user"></span>
-        <button class="theme-toggle-btn" id="theme-toggle" title="切换明暗主题">🌙</button>
-        <button class="btn btn-ghost btn-sm" id="btn-refresh">🔄 刷新</button>
-        <button class="btn btn-ghost btn-sm" id="btn-logout">退出</button>
-      </div>
-    </header>
-
-    <div class="dashboard-content">
-      <div class="deploy-banner" id="deploy-banner"></div>
-
-      <!-- ═══════ 面板：文章 ═══════ -->
-      <div id="panel-posts" class="panel active">
-      <div class="stats-row" id="stats-row">
-        <div class="stat-card"><div class="num" id="stat-total">-</div><div class="label">全部文章</div></div>
-        <div class="stat-card"><div class="num" id="stat-published">-</div><div class="label">已发布</div></div>
-        <div class="stat-card"><div class="num" id="stat-drafts">-</div><div class="label">草稿</div></div>
-      </div>
-
-      <div class="toolbar">
-        <button class="btn btn-primary" id="btn-new-post">✏️ 新建文章</button>
-        <div class="search-box">
-          <i class="icon">🔍</i>
-          <input type="text" class="input" id="search-input" placeholder="搜索文章标题...">
-        </div>
-      </div>
-
-      <div class="posts-table" id="posts-list">
-        <table>
-          <thead>
-            <tr>
-              <th>标题</th>
-              <th>日期</th>
-              <th>标签</th>
-              <th>状态</th>
-              <th>操作</th>
-            </tr>
-          </thead>
-          <tbody id="posts-tbody">
-            <!-- populated by JS -->
-          </tbody>
-        </table>
-        <div class="empty-state hidden" id="empty-state">
-          <div class="big-icon">📭</div>
-          <p>还没有文章，点击「新建文章」开始写作吧</p>
-        </div>
-      </div>
-      </div><!-- /panel-posts -->
-
-      <!-- ═══════ 面板：说说 ═══════ -->
-      <div id="panel-moments" class="panel">
-        <div class="moment-composer">
-          <textarea id="moment-text" placeholder="记一点此刻的想法…（纯文本，发布后出现在博客「说说」时间轴）"></textarea>
-          <div class="composer-foot">
-            <div class="left">
-              <label for="moment-date">日期</label>
-              <input type="date" id="moment-date" class="input" style="width:auto;padding:6px 10px;">
-              <span style="color:var(--gray-light);font-size:.78rem;">同名日期自动加序号，不会覆盖</span>
-            </div>
-            <button class="btn btn-primary" id="moment-publish">✨ 发布说说</button>
+    <div class="studio-shell">
+      <!-- 左侧导航栏 -->
+      <aside class="studio-sidebar" id="studio-sidebar">
+        <div class="sidebar-brand">
+          <img id="sidebar-avatar" src="/avatar.jpg" alt="guancii" onerror="this.style.opacity=.3">
+          <div>
+            <div class="brand-name" id="sidebar-site-title">guancii 的小角落</div>
+            <div class="brand-sub">Blog Studio · 后台工作台</div>
           </div>
         </div>
 
-        <div class="moments-list" id="moments-list"></div>
-        <div class="empty-state hidden" id="moments-empty">
-          <div class="big-icon">💬</div>
-          <p>还没有说说，写下第一条吧</p>
-        </div>
-      </div>
+        <nav class="sidebar-nav" id="tab-bar">
+          <button class="nav-item active" data-section="overview">
+            <span class="ms">dashboard</span> 概览工作台
+          </button>
+          <button class="nav-item" data-section="posts">
+            <span class="ms">article</span> 文章管理
+            <span class="nav-count" id="nav-count-posts">0</span>
+          </button>
+          <button class="nav-item" data-section="moments">
+            <span class="ms">forum</span> 说说时间轴
+            <span class="nav-count" id="nav-count-moments">0</span>
+          </button>
+          <button class="nav-item" data-section="appearance">
+            <span class="ms">wallpaper</span> 壁纸与外观
+          </button>
+          <button class="nav-item" data-section="gallery">
+            <span class="ms">photo_library</span> 相册管理
+            <span class="nav-count" id="nav-count-gallery">0</span>
+          </button>
+          <button class="nav-item" data-section="friends">
+            <span class="ms">diversity_3</span> 友链与朋友圈
+            <span class="nav-count" id="nav-count-friends">0</span>
+          </button>
+          <button class="nav-item" data-section="settings">
+            <span class="ms">tune</span> 图床与设置
+          </button>
+        </nav>
 
-      <!-- ═══════ 面板：相册 / 友链 ═══════ -->
-      <div id="panel-data" class="panel">
-        <div class="data-card">
-          <h2>🖼️ 相册管理 <span class="badge badge-published">gallery.json</span></h2>
-          <p class="hint">对应 src/data/gallery.json · src 留空的行保存时会被忽略；改动提交后自动触发部署。</p>
-          <div class="data-rows" id="gallery-rows"></div>
-          <input type="file" id="gallery-file-input" accept="image/*" multiple hidden>
-          <div class="data-footer">
-            <button class="btn btn-ghost btn-sm" id="btn-add-photo">＋ 添加图片</button>
-            <div style="display:flex;align-items:center;gap:10px;">
-              <span class="data-status" id="gallery-status"></span>
-              <button class="btn btn-primary btn-sm" id="btn-save-gallery">💾 保存相册</button>
-            </div>
+        <div class="sidebar-foot">
+          <div class="mode-pill">
+            <span style="display:flex;align-items:center;gap:7px;min-width:0;">
+              <span class="mode-dot" id="mode-dot"></span>
+              <span id="header-user" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">未连接</span>
+            </span>
+          </div>
+          <div class="sidebar-foot-actions">
+            <a href="/" target="_blank" rel="noopener" class="btn btn-ghost btn-xs" title="打开博客前台">
+              <span class="ms">open_in_new</span> 看博客
+            </a>
+            <button class="btn btn-ghost btn-xs" id="btn-logout">
+              <span class="ms">logout</span> 退出
+            </button>
           </div>
         </div>
+      </aside>
 
-        <div class="data-card">
-          <h2>🤝 友链管理 <span class="badge badge-published">friends.json</span></h2>
-          <p class="hint">对应 src/data/friends.json · feed 填 RSS 地址可参与首页「朋友圈」聚合，不需要可留空。</p>
-          <div class="data-rows" id="friends-rows"></div>
-          <div class="data-footer">
-            <button class="btn btn-ghost btn-sm" id="btn-add-friend">＋ 添加友链</button>
-            <div style="display:flex;align-items:center;gap:10px;">
-              <span class="data-status" id="friends-status"></span>
-              <button class="btn btn-primary btn-sm" id="btn-save-friends">💾 保存友链</button>
-            </div>
+      <!-- 右侧内容主区 -->
+      <div class="studio-main">
+        <header class="studio-topbar">
+          <div class="topbar-left">
+            <button class="btn btn-ghost btn-icon mobile-menu-btn" id="btn-mobile-menu" aria-label="打开菜单">
+              <span class="ms">menu</span>
+            </button>
+            <div class="topbar-title" id="topbar-title">概览工作台</div>
+            <span class="badge badge-demo hidden" id="demo-badge">本地模拟模式</span>
           </div>
+          <div class="topbar-actions">
+            <button class="btn btn-primary btn-sm" id="btn-quick-new-post">
+              <span class="ms">edit_square</span> 写文章
+            </button>
+            <button class="btn btn-ghost btn-icon" id="btn-refresh" title="刷新当前数据">
+              <span class="ms">refresh</span>
+            </button>
+            <button class="btn btn-ghost btn-icon" id="theme-toggle" title="切换明暗主题">
+              <span class="ms" id="theme-icon">dark_mode</span>
+            </button>
+          </div>
+        </header>
+
+        <div class="studio-content">
+          <div class="deploy-banner" id="deploy-banner"></div>
+
+          <!-- ═══════ Panel 0: 概览工作台 ═══════ -->
+          <section id="panel-overview" class="panel active">
+            <div class="glass-card hero-greeting">
+              <div>
+                <h1 id="greeting-title">欢迎回到你的小角落，guancii</h1>
+                <p id="greeting-sub">在这里写文章、配图写图注、换壁纸、发说说、打理相册与友链。</p>
+              </div>
+              <div class="quick-actions">
+                <button class="btn btn-primary btn-sm" data-quick="new-post">
+                  <span class="ms">edit_note</span> 写新文章
+                </button>
+                <button class="btn btn-soft btn-sm" data-quick="go-moments">
+                  <span class="ms">chat_bubble</span> 发一条说说
+                </button>
+                <button class="btn btn-soft btn-sm" data-quick="go-appearance">
+                  <span class="ms">wallpaper</span> 更换壁纸
+                </button>
+                <button class="btn btn-ghost btn-sm" data-quick="go-gallery">
+                  <span class="ms">add_photo_alternate</span> 打理相册
+                </button>
+              </div>
+            </div>
+
+            <div class="kpi-grid">
+              <div class="kpi-card" data-jump="posts">
+                <div class="kpi-top"><span>文章总数</span><span class="ms">article</span></div>
+                <div class="kpi-num" id="stat-total">-</div>
+                <div class="kpi-sub" id="stat-posts-sub">已发布 - · 草稿 -</div>
+              </div>
+              <div class="kpi-card" data-jump="moments">
+                <div class="kpi-top"><span>说说动态</span><span class="ms">forum</span></div>
+                <div class="kpi-num" id="stat-moments">-</div>
+                <div class="kpi-sub">碎片化日常记录</div>
+              </div>
+              <div class="kpi-card" data-jump="gallery">
+                <div class="kpi-top"><span>相册照片</span><span class="ms">photo_library</span></div>
+                <div class="kpi-num" id="stat-gallery">-</div>
+                <div class="kpi-sub">支持一键设为壁纸</div>
+              </div>
+              <div class="kpi-card" data-jump="friends">
+                <div class="kpi-top"><span>友链邻居</span><span class="ms">diversity_3</span></div>
+                <div class="kpi-num" id="stat-friends">-</div>
+                <div class="kpi-sub">含 RSS 朋友圈聚合</div>
+              </div>
+            </div>
+
+            <div class="overview-grid">
+              <div class="glass-card">
+                <div class="card-head">
+                  <h2><span class="ms">history_edu</span> 最近文章</h2>
+                  <button class="btn btn-ghost btn-xs" data-jump="posts">查看全部</button>
+                </div>
+                <div class="mini-list" id="overview-recent-posts"></div>
+              </div>
+
+              <div class="glass-card">
+                <div class="card-head">
+                  <h2><span class="ms">wallpaper</span> 当前壁纸预览</h2>
+                  <button class="btn btn-soft btn-xs" data-jump="appearance">去换壁纸</button>
+                </div>
+                <div class="wp-device-frame" style="margin-bottom:12px;">
+                  <div class="wp-desktop-stage" id="overview-wp-stage" style="aspect-ratio:16/9;">
+                    <div class="wp-stage-overlay" id="overview-wp-overlay"></div>
+                    <div class="wp-mock-ui">
+                      <div class="wp-mock-nav">
+                        <span>guancii 的小角落</span>
+                        <span>文章 · 说说 · 相册</span>
+                      </div>
+                      <div class="wp-mock-card">
+                        <h4>慢慢来，比较快。</h4>
+                        <p>当前生效的博客背景壁纸</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div style="font-size:.78rem;color:var(--fg-muted);" id="overview-wp-info">支持桌面端与移动端独立壁纸，以及一键切换预设库。</div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ═══════ Panel 1: 文章管理 ═══════ -->
+          <section id="panel-posts" class="panel">
+            <div class="toolbar">
+              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <button class="btn btn-primary btn-sm" id="btn-new-post">
+                  <span class="ms">add</span> 新建文章
+                </button>
+                <div class="filter-pills" id="post-filter-pills">
+                  <button class="pill-btn active" data-filter="all">全部</button>
+                  <button class="pill-btn" data-filter="published">已发布</button>
+                  <button class="pill-btn" data-filter="draft">草稿箱</button>
+                </div>
+              </div>
+              <div class="search-box">
+                <span class="ms">search</span>
+                <input type="text" class="input" id="search-input" placeholder="搜索文章标题或标签...">
+              </div>
+            </div>
+
+            <div class="posts-table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>标题与摘要</th>
+                    <th>发布日期</th>
+                    <th>标签</th>
+                    <th>状态</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody id="posts-tbody"></tbody>
+              </table>
+              <div class="empty-state hidden" id="empty-state">
+                <div class="ms">drafts</div>
+                <p>没有匹配的文章，点击「新建文章」开始写作吧</p>
+              </div>
+            </div>
+          </section>
+
+          <!-- ═══════ Panel 2: 说说时间轴 ═══════ -->
+          <section id="panel-moments" class="panel">
+            <div class="glass-card moment-composer">
+              <div class="card-head">
+                <h2><span class="ms">edit_note</span> <span id="moment-composer-title">发一条新说说</span></h2>
+                <button class="btn btn-ghost btn-xs hidden" id="moment-cancel-edit">取消编辑</button>
+              </div>
+              <textarea id="moment-text" class="textarea" placeholder="记一点此刻的想法、读到的句子或日常碎片…（发布后出现在博客「说说」时间轴）"></textarea>
+              <div class="composer-foot">
+                <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                  <label for="moment-date" style="font-size:.82rem;font-weight:600;color:var(--fg-soft);">日期</label>
+                  <input type="date" id="moment-date" class="input" style="width:auto;padding:7px 12px;">
+                  <span style="font-size:.77rem;color:var(--fg-muted);">同日多条自动加序号，不会覆盖</span>
+                </div>
+                <button class="btn btn-primary btn-sm" id="moment-publish">
+                  <span class="ms">send</span> 发布说说
+                </button>
+              </div>
+            </div>
+
+            <div class="moments-list" id="moments-list"></div>
+            <div class="empty-state hidden" id="moments-empty">
+              <div class="ms">forum</div>
+              <p>还没有说说，写下第一条吧</p>
+            </div>
+          </section>
+
+          <!-- ═══════ Panel 3: 壁纸与外观工坊 ═══════ -->
+          <section id="panel-appearance" class="panel">
+            <div class="glass-card">
+              <div class="card-head">
+                <div>
+                  <h2><span class="ms">wallpaper</span> 博客壁纸与实时预览</h2>
+                  <p class="card-hint">桌面端（&gt;768px）与移动端（≤768px）独立壁纸，支持本地上传、相册挑选或外链；保存后写入 src/site.json 自动同步博客。</p>
+                </div>
+                <div style="display:flex;gap:8px;align-items:center;">
+                  <button class="btn btn-ghost btn-xs" id="btn-wp-preview-mode">
+                    <span class="ms">contrast</span> 预览：浅色模式
+                  </button>
+                  <button class="btn btn-primary btn-sm" id="btn-save-site">
+                    <span class="ms">save</span> 保存外观与站点配置
+                  </button>
+                </div>
+              </div>
+
+              <!-- 双端实时预览 -->
+              <div class="wp-preview-grid" id="wp-preview-wrap">
+                <div class="wp-device-frame">
+                  <span class="wp-badge-label">🖥️ 桌面端预览</span>
+                  <div class="wp-desktop-stage" id="wp-desktop-stage">
+                    <div class="wp-stage-overlay" id="wp-desktop-overlay"></div>
+                    <div class="wp-mock-ui">
+                      <div class="wp-mock-nav">
+                        <span id="mock-site-title">guancii 的小角落</span>
+                        <span>首页 · 归档 · 说说 · 相册 · 友链</span>
+                      </div>
+                      <div style="display:grid;grid-template-columns:120px 1fr;gap:12px;margin-top:auto;">
+                        <div class="wp-mock-card" style="text-align:center;">
+                          <img src="/avatar.jpg" alt="" style="width:34px;height:34px;border-radius:50%;object-fit:cover;margin-bottom:4px;" onerror="this.style.display='none'">
+                          <div style="font-size:.74rem;font-weight:700;" id="mock-author">guancii</div>
+                          <div style="font-size:.64rem;opacity:.7;">CAUC · 交通工程</div>
+                        </div>
+                        <div class="wp-mock-card">
+                          <h4>博客实时壁纸与液态玻璃效果</h4>
+                          <p id="mock-desc">一个大学生的个人博客 · 关于生活、学习、读书、思考</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;">
+                  <div class="wp-mobile-stage" id="wp-mobile-stage">
+                    <span class="wp-badge-label" style="font-size:.65rem;">📱 移动端</span>
+                    <div class="wp-stage-overlay" id="wp-mobile-overlay"></div>
+                    <div class="wp-mock-ui" style="padding:12px;">
+                      <div class="wp-mock-nav" style="font-size:.65rem;padding:5px 9px;">
+                        <span>小角落</span>
+                        <span>☰</span>
+                      </div>
+                      <div class="wp-mock-card" style="padding:9px 10px;">
+                        <h4 style="font-size:.74rem;">移动端竖版取景</h4>
+                        <p style="font-size:.64rem;">自动按屏幕宽度切换壁纸</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 壁纸地址与上传 -->
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="wp-desktop-url">桌面端壁纸 URL（横版推荐 16:9）</label>
+                  <div class="wp-input-row">
+                    <input type="url" id="wp-desktop-url" class="input" placeholder="https://img.260607.best/i/...">
+                    <button class="btn btn-soft btn-sm" id="btn-upload-wp-desktop" title="上传本地图片作为桌面壁纸">
+                      <span class="ms">cloud_upload</span> 上传
+                    </button>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="wp-mobile-url">移动端壁纸 URL（竖版推荐 9:16）</label>
+                  <div class="wp-input-row">
+                    <input type="url" id="wp-mobile-url" class="input" placeholder="https://img.260607.best/i/...">
+                    <button class="btn btn-soft btn-sm" id="btn-upload-wp-mobile" title="上传本地图片作为手机壁纸">
+                      <span class="ms">cloud_upload</span> 上传
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <input type="file" id="wp-file-input" accept="image/*" hidden>
+
+              <!-- 遮罩透明度滑块 -->
+              <div style="margin-top:14px;padding-top:14px;border-top:1px dashed var(--border);">
+                <div style="font-size:.86rem;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:6px;">
+                  <span class="ms">opacity</span> 壁纸遮罩通透度微调
+                </div>
+                <div class="slider-grid">
+                  <div class="slider-item">
+                    <label><span>浅色首页遮罩</span><span id="val-ov-light">0.08</span></label>
+                    <input type="range" id="wp-ov-light" min="0" max="0.6" step="0.02" value="0.08">
+                  </div>
+                  <div class="slider-item">
+                    <label><span>深色首页遮罩</span><span id="val-ov-dark">0.28</span></label>
+                    <input type="range" id="wp-ov-dark" min="0" max="0.75" step="0.02" value="0.28">
+                  </div>
+                  <div class="slider-item">
+                    <label><span>浅色文章阅读遮罩</span><span id="val-veil-light">0.85</span></label>
+                    <input type="range" id="wp-veil-light" min="0.3" max="0.96" step="0.02" value="0.85">
+                  </div>
+                  <div class="slider-item">
+                    <label><span>深色文章阅读遮罩</span><span id="val-veil-dark">0.66</span></label>
+                    <input type="range" id="wp-veil-dark" min="0.3" max="0.95" step="0.02" value="0.66">
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 壁纸预设库 -->
+            <div class="glass-card">
+              <div class="card-head">
+                <div>
+                  <h2><span class="ms">collections</span> 我的壁纸预设库</h2>
+                  <p class="card-hint">点击任意预设卡片即可一键切换壁纸；也可以把当前搭配收藏进预设库。</p>
+                </div>
+                <div style="display:flex;gap:8px;align-items:center;">
+                  <input type="text" id="new-preset-name" class="input" placeholder="给当前壁纸起个名字..." style="width:180px;padding:7px 12px;">
+                  <button class="btn btn-soft btn-sm" id="btn-add-preset">
+                    <span class="ms">bookmark_add</span> 存为预设
+                  </button>
+                </div>
+              </div>
+              <div class="preset-grid" id="wp-presets-grid"></div>
+            </div>
+
+            <!-- 站点基本信息 -->
+            <div class="glass-card">
+              <div class="card-head">
+                <div>
+                  <h2><span class="ms">badge</span> 博客档案与基本信息 <span class="badge badge-accent">site.json</span></h2>
+                  <p class="card-hint">修改站点标题、简介、作者名、头像等，与上方壁纸一起保存到 src/site.json。</p>
+                </div>
+                <span class="data-status" id="site-status"></span>
+              </div>
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="site-title">博客主标题</label>
+                  <input type="text" id="site-title" class="input" placeholder="guancii 的小角落">
+                </div>
+                <div class="form-group">
+                  <label for="site-short-title">导航短标题</label>
+                  <input type="text" id="site-short-title" class="input" placeholder="小角落">
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="site-desc">博客简介（SEO & 侧边栏展示）</label>
+                <input type="text" id="site-desc" class="input" placeholder="一个大学生的个人博客...">
+              </div>
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="site-author">博主昵称</label>
+                  <input type="text" id="site-author" class="input" placeholder="guancii">
+                </div>
+                <div class="form-group">
+                  <label for="site-avatar">头像地址</label>
+                  <div class="wp-input-row">
+                    <input type="text" id="site-avatar" class="input" placeholder="/avatar.jpg 或 https://...">
+                    <button class="btn btn-ghost btn-sm" id="btn-upload-avatar">传头像</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ═══════ Panel 4: 相册管理 ═══════ -->
+          <section id="panel-gallery" class="panel">
+            <div class="glass-card">
+              <div class="card-head">
+                <div>
+                  <h2><span class="ms">photo_library</span> 相册管理 <span class="badge badge-published">gallery.json</span></h2>
+                  <p class="card-hint">支持批量上传到个人图床、自动探测尺寸防回流，还可以把任意相册照片一键设为桌面/手机壁纸。</p>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button class="btn btn-soft btn-sm" id="btn-gallery-batch-upload">
+                    <span class="ms">cloud_upload</span> 批量传图
+                  </button>
+                  <button class="btn btn-ghost btn-sm" id="btn-add-photo">
+                    <span class="ms">add</span> 新增空白行
+                  </button>
+                  <button class="btn btn-primary btn-sm" id="btn-save-gallery">
+                    <span class="ms">save</span> 保存相册
+                  </button>
+                </div>
+              </div>
+              <input type="file" id="gallery-file-input" accept="image/*" multiple hidden>
+              <div class="data-rows" id="gallery-rows"></div>
+              <div class="data-footer">
+                <span class="data-status" id="gallery-status"></span>
+              </div>
+            </div>
+          </section>
+
+          <!-- ═══════ Panel 5: 友链管理 ═══════ -->
+          <section id="panel-friends" class="panel">
+            <div class="glass-card">
+              <div class="card-head">
+                <div>
+                  <h2><span class="ms">diversity_3</span> 友链与朋友圈管理 <span class="badge badge-published">friends.json</span></h2>
+                  <p class="card-hint">填写 feed（RSS 地址）可参与首页「朋友圈」聚合，留空则仅展示友链卡片。</p>
+                </div>
+                <div style="display:flex;gap:8px;">
+                  <button class="btn btn-ghost btn-sm" id="btn-add-friend">
+                    <span class="ms">person_add</span> 添加友链
+                  </button>
+                  <button class="btn btn-primary btn-sm" id="btn-save-friends">
+                    <span class="ms">save</span> 保存友链
+                  </button>
+                </div>
+              </div>
+              <div class="data-rows" id="friends-rows"></div>
+              <div class="data-footer">
+                <span class="data-status" id="friends-status"></span>
+              </div>
+            </div>
+          </section>
+
+          <!-- ═══════ Panel 6: 图床与系统设置 ═══════ -->
+          <section id="panel-settings" class="panel">
+            <div class="glass-card">
+              <div class="card-head">
+                <div>
+                  <h2><span class="ms">cloud_done</span> 个人图床配置（全局共用）</h2>
+                  <p class="card-hint">写文章插图、上传封面、更换壁纸、相册传图都会共用这里的图床配置，保存在当前浏览器本地。</p>
+                </div>
+              </div>
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label for="settings-imgbed-host">图床地址</label>
+                  <input type="url" id="settings-imgbed-host" class="input" placeholder="https://img.260607.best">
+                </div>
+                <div class="form-group">
+                  <label for="settings-imgbed-key">图床密钥（X-Auth-Token）</label>
+                  <input type="password" id="settings-imgbed-key" class="input" placeholder="填写你的图床上传密钥">
+                </div>
+              </div>
+              <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+                <button class="btn btn-primary btn-sm" id="btn-save-imgbed">
+                  <span class="ms">check</span> 保存图床配置
+                </button>
+                <span style="font-size:.8rem;color:var(--fg-muted);" id="imgbed-save-hint"></span>
+              </div>
+            </div>
+
+            <div class="glass-card">
+              <div class="card-head">
+                <div>
+                  <h2><span class="ms">rocket_launch</span> 模式与数据管理</h2>
+                  <p class="card-hint">查看当前连接模式，或在本地模拟模式下重置演示数据。</p>
+                </div>
+              </div>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+                <button class="btn btn-soft btn-sm" id="btn-switch-github">
+                  <span class="ms">hub</span> 切换到 GitHub 真实仓库模式
+                </button>
+                <button class="btn btn-danger-soft btn-sm hidden" id="btn-reset-demo">
+                  <span class="ms">restart_alt</span> 重置本地模拟数据
+                </button>
+                <a href="https://blog.260607.best" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">
+                  <span class="ms">public</span> 访问线上博客
+                </a>
+              </div>
+            </div>
+          </section>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- ====================== Insert Image Modal ======================== -->
-  <div class="modal-overlay" id="media-modal">
-    <div class="modal-box" style="max-width:520px;">
-      <h3>🖼️ 插入图片</h3>
-      <p style="margin-bottom:12px;">想放在哪就把光标点在哪：上传完成后图片按顺序插入光标所在位置。支持一次选多张 / 拖多张。</p>
-      <div class="media-tabs">
-        <button class="tab-btn active" data-mtab="upload">📤 上传本地图片</button>
-        <button class="tab-btn" data-mtab="url">🔗 使用图片链接</button>
+  <!-- ====================== View 4: 沉浸式文章编辑器 ======================== -->
+  <div id="view-editor" class="view">
+    <div class="editor-topbar">
+      <div class="left">
+        <button class="btn btn-ghost btn-sm" id="editor-back">
+          <span class="ms">arrow_back</span> 返回列表
+        </button>
+        <span class="editor-status-pill" id="save-status">新建文章</span>
+      </div>
+      <div class="right">
+        <button class="btn btn-soft btn-sm" id="btn-editor-insert-img">
+          <span class="ms">add_photo_alternate</span> 插入图片 / 图注
+        </button>
+        <button class="btn btn-ghost btn-sm" id="btn-editor-manage-imgs" title="查看并批量编辑文章里所有图片的图下说明">
+          <span class="ms">photo_library</span> 文中图片 (<span id="editor-img-count">0</span>)
+        </button>
+        <button class="btn btn-primary btn-sm" id="btn-save">
+          <span class="ms">cloud_upload</span> 保存发布
+        </button>
+      </div>
+    </div>
+
+    <div class="editor-layout">
+      <div class="editor-meta-card">
+        <input type="text" class="editor-title-input" id="editor-title" placeholder="在这里输入文章标题...">
+
+        <div class="editor-meta-grid">
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="editor-slug">URL 标识 (slug) · <span id="slug-preview" style="font-weight:400;color:var(--accent);">/posts/untitled</span></label>
+            <input type="text" class="input" id="editor-slug" placeholder="my-article-slug">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="editor-date">发布日期</label>
+            <input type="date" class="input" id="editor-date">
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="editor-tags">标签（逗号分隔）</label>
+            <input type="text" class="input" id="editor-tags" placeholder="随笔, AI, 生活">
+          </div>
+        </div>
+
+        <div class="form-grid-2" style="margin-top:14px;">
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="editor-desc">文章摘要</label>
+            <textarea class="textarea" id="editor-desc" rows="2" style="min-height:66px;" placeholder="简短描述这篇文章的内容..."></textarea>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="editor-cover">封面图片 URL（可上传或直接粘贴）</label>
+            <div class="wp-input-row">
+              <input type="url" class="input" id="editor-cover" placeholder="https://...">
+              <button class="btn btn-soft btn-sm" id="btn-upload-cover" type="button">
+                <span class="ms">cloud_upload</span> 传封面
+              </button>
+            </div>
+            <input type="file" id="cover-file-input" accept="image/*" hidden>
+            <div class="cover-preview-bar">
+              <img class="cover-preview" id="cover-preview" alt="封面预览">
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:12px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+          <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:.86rem;font-weight:600;color:var(--fg-soft);">
+            <input type="checkbox" id="editor-draft" style="width:17px;height:17px;accent-color:var(--accent);">
+            存为草稿（暂不在博客前台公开）
+          </label>
+          <span style="font-size:.76rem;color:var(--fg-muted);" id="local-draft-hint">已开启本地防丢失自动暂存</span>
+        </div>
       </div>
 
+      <!-- 快捷插图与图注引导条 -->
+      <div class="editor-media-bar">
+        <div class="left">
+          <button class="btn btn-soft btn-xs" id="bar-insert-img" type="button">
+            <span class="ms">image</span> 插入图片 + 图下说明
+          </button>
+          <button class="btn btn-ghost btn-xs" id="bar-edit-caption" type="button">
+            <span class="ms">subtitles</span> 编辑光标处图片图注
+          </button>
+          <button class="btn btn-ghost btn-xs" id="bar-all-images" type="button">
+            <span class="ms">collections</span> 管理文中所有图片
+          </button>
+        </div>
+        <div class="tip">💡 提示：支持直接 Ctrl+V 粘贴截图或拖入图片，自动弹出「图下说明」编辑窗</div>
+      </div>
+
+      <!-- Markdown 正文编辑器 -->
+      <div class="editor-surface">
+        <textarea id="editor-body-text"></textarea>
+      </div>
+
+      <div style="margin-top:18px;display:flex;justify-content:flex-end;gap:10px;">
+        <button class="btn btn-primary" id="btn-save-bottom">
+          <span class="ms">cloud_upload</span> 保存文章
+        </button>
+      </div>
+
+      <div class="delete-zone" id="delete-section">
+        <div style="font-size:.84rem;color:var(--danger);font-weight:600;">
+          ⚠️ 危险操作：删除文章后将无法恢复。
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:.82rem;cursor:pointer;">
+            <input type="checkbox" id="delete-confirm"> 确认删除
+          </label>
+          <button class="btn btn-danger btn-sm" id="btn-delete" disabled>
+            <span class="ms">delete</span> 删除此文章
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================== Modal A: 插入图片（上传 / 外链 / 从相册选） ======================== -->
+  <div class="modal-overlay" id="media-modal">
+    <div class="modal-box modal-lg">
+      <div class="modal-head">
+        <h3><span class="ms">add_photo_alternate</span> 插入图片到正文</h3>
+        <button class="btn btn-ghost btn-icon" id="media-close" aria-label="关闭"><span class="ms">close</span></button>
+      </div>
+      <p style="font-size:.83rem;color:var(--fg-muted);margin-bottom:14px;">
+        图片会插入到当前光标位置，并可立即为每张图片填写「图下说明（figcaption）」。
+      </p>
+
+      <div class="media-tabs">
+        <button class="pill-btn active" data-mtab="upload">📤 上传本地图片</button>
+        <button class="pill-btn" data-mtab="url">🔗 图片链接 + 图注</button>
+        <button class="pill-btn" data-mtab="gallery">🗂️ 从博客相册挑选</button>
+      </div>
+
+      <!-- Tab 1: 上传本地图片 -->
       <div id="mtab-upload">
         <div class="storage-row">
-          <span class="storage-label">上传到</span>
-          <label class="storage-opt"><input type="radio" name="img-target" value="imgbed" checked> ☁️ 个人图床（秒传秒用）</label>
+          <span style="font-weight:700;color:var(--fg-soft);">上传位置：</span>
+          <label class="storage-opt"><input type="radio" name="img-target" value="imgbed" checked> ☁️ 个人图床（img.260607.best）</label>
           <label class="storage-opt"><input type="radio" name="img-target" value="repo"> 📦 博客仓库</label>
         </div>
-        <div id="imgbed-config">
-          <div class="f-grid">
+        <div id="imgbed-config" style="margin-bottom:12px;">
+          <div class="form-grid-2">
             <input id="imgbed-host" class="input" placeholder="https://img.260607.best">
             <input id="imgbed-key" class="input" type="password" placeholder="图床密钥（X-Auth-Token）">
           </div>
         </div>
-        <div id="drop-zone">
-          点击选择图片（可多选），或把图片拖到这里<br>
-          <small>支持 JPG / PNG / WebP / GIF，单张 ≤ 20MB · 也可以直接在编辑器里 Ctrl+V 粘贴截图 · 图床模式一次批量上传，按顺序插入光标处</small>
+        <div class="drop-zone" id="drop-zone">
+          <span class="ms" style="font-size:2rem;color:var(--accent);display:block;margin-bottom:6px;">cloud_upload</span>
+          <strong>点击选择图片（可多选），或把图片拖到这里</strong>
+          <small>支持 JPG / PNG / WebP / GIF · 模拟模式下可免图床直接本地插入预览</small>
         </div>
-<div class="hint" style="margin-top:14px;">
-        图片先以 <code>![说明](地址)</code> 占位插入，紧接着会弹出「补图注」面板，
-        填完自动升级成 <code>&lt;figure&gt;</code> 图注块（图片下方的说明文字）。
+        <input type="file" id="img-file-input" accept="image/*" multiple hidden>
+        <div id="upload-progress" style="margin-top:10px;"></div>
       </div>
-      <input type="file" id="img-file-input" accept="image/*" multiple hidden>
-      <div id="upload-progress"></div>
-    </div>
 
-    <div id="mtab-url" style="display:none;">
-      <label for="media-url">图片地址</label>
-      <input type="text" class="input" id="media-url" placeholder="https://...">
-      <label for="media-alt">描述 alt（可选）</label>
-      <input type="text" class="input" id="media-alt" placeholder="图片说明">
-      <button class="btn btn-primary" id="btn-insert-url">插入到光标处</button>
-    </div>
-
-    <!-- 插入后逐张补图注 -->
-    <div class="cap-panel" id="cap-panel" hidden>
-      <div class="cap-head">
-        <strong>✍️ 补图注（图片下方的说明）</strong>
-        <span class="cap-lock" id="cap-count"></span>
+      <!-- Tab 2: 图片链接 + 即时图注预览 -->
+      <div id="mtab-url" class="hidden">
+        <div class="form-group">
+          <label for="media-url">图片地址 URL *</label>
+          <input type="url" class="input" id="media-url" placeholder="https://img.260607.best/i/...">
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="media-caption">图下说明（显示在图片正下方，支持 **加粗** / `代码`）</label>
+            <input type="text" class="input" id="media-caption" placeholder="例如：傍晚的海河边，风很舒服">
+          </div>
+          <div class="form-group">
+            <label for="media-alt">无障碍描述 alt（可选，留空自动用图注）</label>
+            <input type="text" class="input" id="media-alt" placeholder="图片加载失败时的替代文字">
+          </div>
+        </div>
+        <div class="figure-live-preview hidden" id="url-live-preview">
+          <div class="preview-tag">博客效果实时预览</div>
+          <figure class="post-figure">
+            <img id="url-preview-img" src="" alt="">
+            <figcaption id="url-preview-cap"></figcaption>
+          </figure>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-primary" id="btn-insert-url">
+            <span class="ms">add_circle</span> 插入到光标处
+          </button>
+        </div>
       </div>
-      <p class="cap-hint">
-        上方填的是无障碍描述（图片没加载时读），下方填的是给人看的图注。
-        两行都填 → 输出 figure 图注块；只填 alt → 保持普通图片语法。
+
+      <!-- Tab 3: 从相册选图 -->
+      <div id="mtab-gallery" class="hidden">
+        <p style="font-size:.8rem;color:var(--fg-muted);margin-bottom:10px;">点击任意相册照片，将自动带入其原说明并打开图注确认窗：</p>
+        <div class="gallery-picker-grid" id="media-gallery-picker"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====================== Modal B: 独立图注编辑弹窗（彻底修复嵌套不可见 Bug） ======================== -->
+  <div class="modal-overlay" id="caption-modal">
+    <div class="modal-box modal-lg">
+      <div class="modal-head">
+        <h3><span class="ms">subtitles</span> 编辑图片与图下说明 <span class="badge badge-accent" id="cap-count">1 张</span></h3>
+        <button class="btn btn-ghost btn-icon" id="cap-close" aria-label="关闭"><span class="ms">close</span></button>
+      </div>
+      <p style="font-size:.82rem;color:var(--fg-muted);margin-bottom:14px;">
+        填写「图下说明」后会自动生成博客同款 <code>&lt;figure class="post-figure"&gt;</code> 居中细线图注块（支持 <code>**加粗**</code>、<code>*斜体*</code>、<code>`代码`</code>）；若图注留空，则保留普通 Markdown 图片语法。
       </p>
       <div id="cap-list"></div>
-      <div class="cap-actions">
-        <button class="btn btn-primary" id="cap-apply">写入正文</button>
-        <button class="btn btn-ghost" id="cap-skip">稍后再写</button>
-      </div>
-    </div>
-
-      <div class="modal-actions" style="margin-top:16px;">
-        <button class="btn btn-ghost" id="media-close">关闭</button>
+      <div class="modal-actions">
+        <button class="btn btn-ghost btn-sm" id="cap-skip">不写图注（保留普通图片）</button>
+        <button class="btn btn-primary btn-sm" id="cap-apply">
+          <span class="ms">check</span> 写入正文
+        </button>
       </div>
     </div>
   </div>
 
-  <!-- ====================== View: Editor ======================== -->
-  <div id="view-editor" class="view">
-    <div class="editor-topbar">
-      <div class="left">
-        <button class="back-btn" id="editor-back">← 返回</button>
-        <span class="save-status" id="save-status"></span>
+  <!-- ====================== Modal C: 文中所有图片总览与图注管理 ======================== -->
+  <div class="modal-overlay" id="post-images-modal">
+    <div class="modal-box modal-lg">
+      <div class="modal-head">
+        <h3><span class="ms">collections</span> 本文全部图片与图下说明</h3>
+        <button class="btn btn-ghost btn-icon" id="post-images-close" aria-label="关闭"><span class="ms">close</span></button>
       </div>
-      <div>
-        <button class="btn btn-primary" id="btn-save">💾 保存到 GitHub</button>
-      </div>
-    </div>
-
-    <div class="editor-body">
-      <input type="text" class="editor-title-input" id="editor-title" placeholder="文章标题">
-
-      <div class="editor-field" style="margin-top:16px;">
-        <div class="slug-row">
-          <label>URL 标识 (slug)</label>
-          <span class="slug-preview" id="slug-preview">blog.260607.best/posts/</span>
-          <input type="text" class="input" id="editor-slug" placeholder="my-article-slug">
-        </div>
-      </div>
-
-      <div class="field-row">
-        <div class="editor-field">
-          <label for="editor-date">日期</label>
-          <input type="date" class="input" id="editor-date">
-        </div>
-        <div class="editor-field">
-          <label for="editor-tags">标签（逗号分隔）</label>
-          <input type="text" class="input" id="editor-tags" placeholder="随笔, AI, 生活">
-        </div>
-      </div>
-
-      <div class="editor-field">
-        <label for="editor-desc">文章摘要</label>
-        <textarea class="textarea" id="editor-desc" rows="2" placeholder="简短描述文章内容..."></textarea>
-      </div>
-
-      <div class="editor-field">
-        <label for="editor-cover">封面图片 URL</label>
-        <input type="url" class="input" id="editor-cover" placeholder="https://...">
-        <img class="cover-preview" id="cover-preview" alt="封面预览">
-      </div>
-
-      <div class="editor-field">
-        <div class="checkbox-row">
-          <input type="checkbox" id="editor-draft">
-          <label for="editor-draft">存为草稿（不发布）</label>
-        </div>
-      </div>
-
-      <div class="editor-field">
-        <label>文章正文（Markdown）</label>
-        <textarea id="editor-body-text"></textarea>
-      </div>
-
-      <div class="editor-actions">
-        <button class="btn btn-primary" id="btn-save-bottom">💾 保存到 GitHub</button>
-      </div>
-
-      <div class="delete-section" id="delete-section">
-        <div class="warning">⚠️ 危险操作：删除后将无法恢复。</div>
-        <div class="delete-confirm-row">
-          <input type="checkbox" id="delete-confirm">
-          <label for="delete-confirm">确认删除</label>
-          <button class="btn btn-danger btn-sm" id="btn-delete" disabled>🗑️ 删除此文章</button>
-        </div>
+      <p style="font-size:.82rem;color:var(--fg-muted);margin-bottom:14px;">
+        这里自动扫描了正文里所有的 Markdown 图片与 figure 图注块，你可以直接在这里批量修改每一张图的说明文字。
+      </p>
+      <div id="post-images-list"></div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost btn-sm" id="post-images-cancel">取消</button>
+        <button class="btn btn-primary btn-sm" id="post-images-save">
+          <span class="ms">done_all</span> 应用全部修改到正文
+        </button>
       </div>
     </div>
   </div>
 
-  <!-- ====================== Scripts ======================== -->
-  <script src="https://cdn.jsdelivr.net/npm/easymde/dist/easymde.min.js" integrity="sha256-LAa939DIkXbbCMz51C4r6qm08aT/j7LsC/G+0lzgjgU=" crossorigin="anonymous"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" integrity="sha256-g3pvpbDHNrUrveKythkPMF2j/J7UFoHbUyFQcFe1yEY=" crossorigin="anonymous"></script>
-  <script>
-    /* =================================================================
-       Blog Admin — GitHub API Client
-       ================================================================= */
-
-    // ---------- State ----------
-    let config = { token: '', owner: '', repo: '', branch: '' };
-    let postsCache = [];
-    let currentSlug = null; // slug of the post being edited
-    let originalFrontmatter = null; // for detecting unsaved changes
-    let originalBody = '';
-    let easyMDE = null;
-
-    const GITHUB_API = 'https://api.github.com';
-    // ---------- Admin Gate (密码门禁) ----------
-    // 管理员密码的 SHA-256 哈希，默认密码: guancii2026（可修改此处的哈希值来更换密码）
-    const ADMIN_GATE_HASH = 'qCUBCNaOMBAaArZ39tfIfNpQU5h/cZNofdfLSjdT/cI=';
-    let gatePassed = false;
-
-    // 简单 SHA-256 工具（浏览器原生 SubtleCrypto）
-    async function sha256Base64(str) {
-      const data = new TextEncoder().encode(str);
-      const hash = await crypto.subtle.digest('SHA-256', data);
-      return btoa(String.fromCharCode(...new Uint8Array(hash)));
-    }
-
-    // ---------- DOM refs ----------
-    const $ = id => document.getElementById(id);
-    const views = {
-      gate: $('view-gate'),
-      login: $('view-login'),
-      dashboard: $('view-dashboard'),
-      editor: $('view-editor'),
-    };
-
-    // ---------- Gate form handler ----------
-    $('gate-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const status = $('gate-status');
-      const pw = $('admin-password').value;
-      if (!pw) { status.textContent = '请输入密码'; status.className = 'login-status error'; status.style.display = 'block'; return; }
-      const hash = await sha256Base64(pw);
-      if (hash === ADMIN_GATE_HASH) {
-        gatePassed = true;
-        sessionStorage.setItem('admin_gate', '1');
-        toast('密码验证通过', 'success');
-        // 如果有保存的 session，直接进 dashboard；否则进 GitHub 登录
-        const saved = sessionStorage.getItem('admin_config');
-        if (saved) {
-          initSavedSession();
-        } else {
-          showView('login');
-        }
-      } else {
-        status.textContent = '密码错误'; status.className = 'login-status error'; status.style.display = 'block';
-        $('admin-password').value = '';
-      }
-    });
-
-    // ---------- Toast ----------
-    function toast(msg, type = 'success') {
-      const c = $('toast-container');
-      const el = document.createElement('div');
-      el.className = `toast toast-${type}`;
-      el.textContent = msg;
-      c.appendChild(el);
-      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .3s'; setTimeout(() => el.remove(), 300); }, 3000);
-    }
-
-    // ---------- Modal ----------
-    function showModal(title, msg, confirmLabel = '确认') {
-      return new Promise((resolve) => {
-        const modal = $('confirm-modal');
-        $('modal-title').textContent = title;
-        $('modal-message').textContent = msg;
-        $('modal-confirm').textContent = confirmLabel;
-        modal.classList.add('show');
-        const cleanup = () => { modal.classList.remove('show'); };
-        $('modal-cancel').onclick = () => { cleanup(); resolve(false); };
-        $('modal-confirm').onclick = () => { cleanup(); resolve(true); };
-        modal.onclick = (e) => { if (e.target === modal) { cleanup(); resolve(false); } };
-      });
-    }
-
-    // ---------- Deploy tracking (GitHub Actions) ----------
-    let deployPollTimer = null;
-    // 安全版本：用 DOM API 构建内容，避免 innerHTML 注入风险
-    function setDeployBannerSafe(state, children) {
-      const b = $('deploy-banner');
-      b.className = 'deploy-banner ' + state;
-      b.textContent = '';
-      if (typeof children === 'string') {
-        b.textContent = children;
-      } else if (Array.isArray(children)) {
-        children.forEach(c => {
-          if (typeof c === 'string') b.appendChild(document.createTextNode(c));
-          else if (c instanceof Node) b.appendChild(c);
-        });
-      } else if (children instanceof Node) {
-        b.appendChild(children);
-      }
-      b.style.display = 'flex';
-    }
-    function makeLink(href, text) {
-      const a = document.createElement('a');
-      a.href = href;
-      a.textContent = text;
-      a.target = '_blank';
-      a.rel = 'noopener';
-      return a;
-    }
-    function makeSpinner() {
-      const s = document.createElement('span');
-      s.className = 'spinner';
-      return s;
-    }
-    function stopDeployPoll() {
-      if (deployPollTimer) { clearTimeout(deployPollTimer); deployPollTimer = null; }
-    }
-    // Poll the latest workflow run (optionally matching commitSha) and reflect its status
-    async function trackDeploy(commitSha) {
-      stopDeployPoll();
-      setDeployBannerSafe('running', [makeSpinner(), '🚀 部署已触发，等待 GitHub Actions 启动…']);
-      let attempts = 0;
-      const tick = async () => {
-        try {
-          const data = await apiGet(`actions/runs?per_page=10`);
-          const runs = data.workflow_runs || [];
-          let run = commitSha ? runs.find(r => r.head_sha === commitSha) : null;
-          if (!run) run = runs[0]; // fallback: latest run
-          if (!run) {
-            if (++attempts > 40) { setDeployBannerSafe('failure', '⚠️ 未找到部署任务（Actions 可能未触发）'); return; }
-            deployPollTimer = setTimeout(tick, 4000); return;
-          }
-          if (run.status === 'completed') {
-            if (run.conclusion === 'success') {
-              setDeployBannerSafe('success', ['✅ 部署成功！稍等片刻博客即可更新。 ', makeLink(run.html_url, '查看运行')]);
-            } else {
-              const conclusion = escAttr(run.conclusion || 'unknown');
-              setDeployBannerSafe('failure', ['❌ 部署失败（', conclusion, '）。 ', makeLink(run.html_url, '查看日志')]);
-            }
-            return;
-          }
-          const label = run.status === 'queued' ? '排队中' : '构建中';
-          setDeployBannerSafe('running', [makeSpinner(), `🚀 部署中…（${label}） `, makeLink(run.html_url, '查看运行')]);
-          deployPollTimer = setTimeout(tick, 4000);
-        } catch (e) {
-          if (++attempts > 40) { setDeployBannerSafe('failure', '⚠️ 部署状态查询失败：' + (e.message || e)); return; }
-          deployPollTimer = setTimeout(tick, 4000);
-        }
-      };
-      tick();
-    }
-
-    // ---------- GitHub API helpers ----------
-    // 安全构建 API URL，对 owner/repo 做路径编码防止路径遍历
-    function apiBaseUrl() {
-      return `${GITHUB_API}/repos/${encodeURIComponent(config.owner)}/${encodeURIComponent(config.repo)}`;
-    }
-    function apiHeaders() {
-      return {
-        'Authorization': `Bearer ${config.token}`,
-        'Accept': 'application/vnd.github.v3+json',
-      };
-    }
-
-    async function apiGet(path) {
-      const url = path ? `${apiBaseUrl()}/${path}` : apiBaseUrl();
-      const resp = await fetch(url, { headers: apiHeaders() });
-      if (!resp.ok) {
-        const err = await resp.json().catch(() => ({}));
-        throw new Error(err.message || `HTTP ${resp.status}`);
-      }
-      return resp.json();
-    }
-
-    async function apiPut(path, body) {
-      const resp = await fetch(`${apiBaseUrl()}/${path}`, {
-        method: 'PUT',
-        headers: { ...apiHeaders(), 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      if (!resp.ok) {
-        const err = await resp.json().catch(() => ({}));
-        throw new Error(err.message || `HTTP ${resp.status}`);
-      }
-      return resp.json();
-    }
-
-    async function apiDelete(path, body) {
-      const resp = await fetch(`${apiBaseUrl()}/${path}`, {
-        method: 'DELETE',
-        headers: { ...apiHeaders(), 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      if (!resp.ok) {
-        const err = await resp.json().catch(() => ({}));
-        throw new Error(err.message || `HTTP ${resp.status}`);
-      }
-      return resp.json();
-    }
-
-    // UTF-8 safe base64 (modern TextEncoder/TextDecoder)
-    function utf8ToB64(str) {
-      const encoder = new TextEncoder();
-      const bytes = encoder.encode(str);
-      let binary = '';
-      for (let i = 0; i < bytes.length; i++) {
-        binary += String.fromCharCode(bytes[i]);
-      }
-      return btoa(binary);
-    }
-    function b64ToUtf8(b64) {
-      const binary = atob(b64.replace(/\n/g, ''));
-      const bytes = new Uint8Array(binary.length);
-      for (let i = 0; i < binary.length; i++) {
-        bytes[i] = binary.charCodeAt(i);
-      }
-      return new TextDecoder().decode(bytes);
-    }
-
-    // ---------- Frontmatter ----------
-    function parseFrontmatter(content) {
-      const m = content.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
-      if (!m) return { frontmatter: {}, body: content };
-      const fm = {};
-      const lines = m[1].split('\n');
-      let currentKey = null;
-      for (const line of lines) {
-        const kv = line.match(/^(\w+):\s*(.*)$/);
-        if (kv) {
-          currentKey = kv[1];
-          const raw = kv[2];
-          // Parse inline YAML array: ['a', 'b'] or [a, b]
-          const arrMatch = raw.match(/^\[(.*)\]$/);
-          if (arrMatch) {
-            fm[currentKey] = arrMatch[1]
-              .split(',')
-              .map(s => s.trim().replace(/^['"](.*)['"]$/, '$1'))
-              .filter(Boolean);
-          } else if (raw === 'true' || raw === 'false') {
-            fm[currentKey] = raw === 'true';
-          } else {
-            fm[currentKey] = raw.replace(/^'(.*)'$/, '$1').replace(/^"(.*)"$/, '$1');
-          }
-        } else if (currentKey && line.trim().startsWith('- ')) {
-          // array continuation (multi-line YAML array)
-          const val = line.trim().slice(2).replace(/^'(.*)'$/, '$1').replace(/^"(.*)"$/, '$1');
-          if (Array.isArray(fm[currentKey])) {
-            fm[currentKey].push(val);
-          } else {
-            fm[currentKey] = [val];
-          }
-        }
-      }
-      return { frontmatter: fm, body: m[2].trim() };
-    }
-
-    function buildFrontmatter(fm) {
-      let yaml = '---\n';
-      for (const [k, v] of Object.entries(fm)) {
-        if (v === undefined || v === null || v === '') continue;
-        if (Array.isArray(v)) {
-          if (v.length > 0) {
-            yaml += `${k}: [${v.map(i => `'${i}'`).join(', ')}]\n`;
-          }
-        } else if (k === 'date' || k === 'updated') {
-          yaml += `${k}: ${v}\n`;
-        } else if (typeof v === 'boolean') {
-          yaml += `${k}: ${v}\n`;
-        } else {
-          yaml += `${k}: '${String(v).replace(/'/g, "''")}'\n`;
-        }
-      }
-      yaml += '---\n';
-      return yaml;
-    }
-
-    // ---------- View switching ----------
-    function showView(name) {
-      Object.values(views).forEach(v => v.classList.remove('active'));
-      views[name].classList.add('active');
-      if (typeof hljs !== 'undefined') {
-        document.querySelectorAll('.editor-preview pre code').forEach(el => hljs.highlightElement(el));
-      }
-    }
-
-    // ---------- Login ----------
-    $('login-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const status = $('login-status');
-      status.className = 'login-status';
-      status.style.display = 'none';
-
-      config = {
-        token: $('token').value.trim(),
-        owner: $('owner').value.trim(),
-        repo: $('repo').value.trim(),
-        branch: $('branch').value.trim() || 'main',
-      };
-
-      if (!config.token || !config.owner || !config.repo) {
-        status.textContent = '请填写所有必填项';
-        status.className = 'login-status error';
-        status.style.display = 'block';
-        return;
-      }
-
-      const btn = e.target.querySelector('button[type="submit"]');
-      btn.disabled = true;
-      btn.textContent = '⏳ 验证中...';
-
-      try {
-        // Verify by fetching the repo
-        const repoData = await apiGet('');
-        if (!repoData.permissions || repoData.permissions.push !== true) {
-          throw new Error('Token 没有写入权限 — 无法保存文章。请重新创建 Token：classic 勾选 repo scope，或 fine-grained 勾选 Contents: Read and Write。');
-        }
-        $('header-user').textContent = `@${config.owner}/${config.repo}`;
-        toast(`已连接到 ${config.owner}/${config.repo}`, 'success');
-        showView('dashboard');
-
-        // Save config to sessionStorage for persistence within tab
-        sessionStorage.setItem('admin_config', JSON.stringify(config));
-
-        resetLazyCaches();
-        await loadPosts();
-      } catch (err) {
-        status.textContent = `连接失败：${err.message}`;
-        status.className = 'login-status error';
-        status.style.display = 'block';
-        toast('GitHub 连接失败，请检查 Token 和仓库信息', 'error');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = '🔗 连接 GitHub';
-      }
-    });
-
-    // Check for saved session
-    // 提取为命名函数，供 gate handler 和 initIIFE 共用
-    function initSavedSession() {
-      const saved = sessionStorage.getItem('admin_config');
-      if (saved) {
-        try {
-          const c = JSON.parse(saved);
-          config = c;
-          $('token').value = c.token;
-          $('owner').value = c.owner;
-          $('repo').value = c.repo;
-          $('branch').value = c.branch || 'main';
-          $('header-user').textContent = `@${c.owner}/${c.repo}`;
-          apiGet('').then((repoData) => {
-            if (!repoData.permissions || repoData.permissions.push !== true) {
-              toast('当前 Token 没有写入权限，无法保存文章。请退出后用有 repo/Contents:Write 权限的 Token 重新登录。', 'error');
-            }
-            showView('dashboard');
-            resetLazyCaches();
-            loadPosts();
-          }).catch(() => {
-            sessionStorage.removeItem('admin_config');
-          });
-        } catch { /* ignore */ }
-      }
-    }
-    // 启动时：如果已通过密码门禁且有 saved session，直接进 dashboard
-    (function initIIFE() {
-      if (sessionStorage.getItem('admin_gate') === '1') {
-        gatePassed = true;
-        initSavedSession();
-      }
-      // 否则停留在 gate 视图（默认）
-    })();
-
-    // ---------- Logout ----------
-    $('btn-logout').addEventListener('click', () => {
-      sessionStorage.removeItem('admin_config');
-      sessionStorage.removeItem('admin_gate');
-      gatePassed = false;
-      config = { token: '', owner: '', repo: '', branch: '' };
-      if (easyMDE) { easyMDE.toTextArea(); easyMDE = null; }
-      resetLazyCaches();
-      showView('gate');
-      toast('已退出登录', 'info');
-    });
-
-    // ---------- Load posts ----------
-    async function loadPosts() {
-      try {
-        let items = [];
-        try {
-          items = await apiGet(`contents/src/content/posts?ref=${config.branch}`);
-        } catch (e) {
-          // 404 = empty/missing directory → treat as no posts, not an error
-          if (!/not found|404/i.test(e.message)) throw e;
-        }
-        const files = Array.isArray(items) ? items.filter(f => f.name.endsWith('.md') && f.type === 'file') : [];
-
-        const posts = [];
-        let skipped = 0;
-        for (const file of files) {
-          // Per-file fetch is isolated so one stale/missing file (e.g. just-deleted)
-          // doesn't break the whole list
-          try {
-            const data = await apiGet(`contents/src/content/posts/${encodeURIComponent(file.name)}`);
-            const content = b64ToUtf8(data.content);
-            const { frontmatter, body } = parseFrontmatter(content);
-            posts.push({
-              slug: file.name.replace(/\.md$/, ''),
-              sha: data.sha,
-              title: frontmatter.title || file.name,
-              date: frontmatter.date || '',
-              tags: frontmatter.tags || [],
-              draft: frontmatter.draft === true || frontmatter.draft === 'true',
-              description: frontmatter.description || '',
-              cover: frontmatter.cover || '',
-              updated: frontmatter.updated || '',
-              body: body,
-              frontmatter,
-            });
-          } catch (e) {
-            skipped++; // file listed but failed to fetch/parse — skip it
-          }
-        }
-
-        // Sort by date descending (fallback to name)
-        posts.sort((a, b) => {
-          if (a.date && b.date) return new Date(b.date) - new Date(a.date);
-          return b.slug.localeCompare(a.slug);
-        });
-
-        postsCache = posts;
-        renderPosts(posts);
-        if (skipped > 0) toast(`已跳过 ${skipped} 篇无法读取的文章`, 'info');
-      } catch (err) {
-        toast(`加载文章失败：${err.message}`, 'error');
-      }
-    }
-
-    // ---------- Render posts ----------
-    function renderPosts(posts) {
-      const tbody = $('posts-tbody');
-      const empty = $('empty-state');
-
-      if (posts.length === 0) {
-        tbody.innerHTML = '';
-        empty.classList.remove('hidden');
-        $('stat-total').textContent = '0';
-        $('stat-published').textContent = '0';
-        $('stat-drafts').textContent = '0';
-        return;
-      }
-      empty.classList.add('hidden');
-
-      $('stat-total').textContent = posts.length;
-      $('stat-published').textContent = posts.filter(p => !p.draft).length;
-      $('stat-drafts').textContent = posts.filter(p => p.draft).length;
-
-      tbody.innerHTML = posts.map(p => `
-        <tr data-slug="${escAttr(p.slug)}">
-          <td>
-            <div class="post-title" data-slug="${escAttr(p.slug)}">${escHtml(p.title) || escHtml(p.slug)}</div>
-            ${p.description ? `<div style="font-size:.78rem;color:var(--gray-light);margin-top:2px;">${escHtml(p.description.slice(0, 60))}${p.description.length > 60 ? '…' : ''}</div>` : ''}
-          </td>
-          <td class="post-date">${p.date ? formatDate(p.date) : '-'}</td>
-          <td>
-            <div class="post-tags">
-              ${(p.tags || []).slice(0, 3).map(t => `<span class="tag">${escHtml(t)}</span>`).join('')}
-              ${(p.tags || []).length > 3 ? `<span class="tag">+${p.tags.length - 3}</span>` : ''}
-            </div>
-          </td>
-          <td><span class="badge ${p.draft ? 'badge-draft' : 'badge-published'}">${p.draft ? '草稿' : '已发布'}</span></td>
-          <td>
-            <div class="actions">
-              <button class="btn btn-ghost btn-sm edit-btn" data-slug="${escAttr(p.slug)}">编辑</button>
-            </div>
-          </td>
-        </tr>
-      `).join('');
-
-      // Highlight and scroll to the just-saved post
-      if (currentSlug) {
-        const row = $(`tr[data-slug="${CSS.escape(currentSlug)}"]`);
-        if (row) {
-          row.classList.add('row-highlight');
-          setTimeout(() => {
-            row.scrollIntoView({ block: 'center', behavior: 'smooth' });
-          }, 100);
-        }
-      }
-    }
-
-    // ---------- 文章列表点击事件（事件委托，避免 innerHTML 替换后事件丢失） ----------
-    $('posts-tbody').addEventListener('click', (e) => {
-      const postTitle = e.target.closest('.post-title');
-      const editBtn = e.target.closest('.edit-btn');
-      const target = postTitle || editBtn;
-      if (target && target.dataset.slug) {
-        openEditor(target.dataset.slug);
-      }
-    });
-
-    // ---------- Search ----------
-    $('search-input').addEventListener('input', (e) => {
-      const q = e.target.value.toLowerCase().trim();
-      if (!q) { renderPosts(postsCache); return; }
-      const filtered = postsCache.filter(p =>
-        p.title.toLowerCase().includes(q) ||
-        (p.tags || []).some(t => t.toLowerCase().includes(q))
-      );
-      renderPosts(filtered);
-    });
-
-    // ---------- Refresh ----------
-    $('btn-refresh').addEventListener('click', () => {
-      if (currentSection === 'moments') { loadMoments(); }
-      else if (currentSection === 'data') { loadDataFile('gallery'); loadDataFile('friends'); }
-      else { loadPosts(); }
-      toast('已刷新', 'info');
-    });
-
-    // ---------- New post ----------
-    $('btn-new-post').addEventListener('click', () => openEditor(null));
-
-    // ---------- Editor ----------
-    async function openEditor(slug) {
-      showView('editor');
-      currentSlug = slug;
-
-      // Reset form
-      $('editor-title').value = '';
-      $('editor-slug').value = '';
-      $('editor-date').value = '';
-      $('editor-tags').value = '';
-      $('editor-desc').value = '';
-      $('editor-cover').value = '';
-      $('editor-draft').checked = false;
-      $('delete-confirm').checked = false;
-      $('btn-delete').disabled = true;
-      $('save-status').textContent = '';
-      mediaDirCache = null; // 每篇文章重新归档目录，避免配图串到上一篇
-      const coverPreview = $('cover-preview');
-      coverPreview.classList.remove('show');
-
-      // Reset EasyMDE
-      if (easyMDE) {
-        easyMDE.value('');
-      } else {
-        easyMDE = new EasyMDE({
-          element: $('editor-body-text'),
-          autofocus: false,
-          spellChecker: false,
-          status: ['lines', 'words', {
-            className: 'estt-readtime',
-            defaultValue: '0 min read',
-            onUpdate: function (cm) {
-              const words = cm.getValue().split(/\s+/).filter(Boolean).length;
-              const min = Math.max(1, Math.round(words / 400));
-              this.element.textContent = `☕ ${min} min read`;
-            }
-          }],
-          toolbar: ['bold', 'italic', 'heading', '|', 'quote', 'unordered-list', 'ordered-list', '|',
-            {
-              name: 'insert-image',
-              action: () => openMediaModal(),
-              className: 'fa fa-picture-o',
-              title: '插入图片（上传 / 链接，可粘贴截图）'
-            },
-            {
-              name: 'insert-figure',
-              action: () => openCaptionForSelection(),
-              className: 'fa fa-picture-o',
-              title: '给这一张图加图注（先选中图片那一行）'
-            },
-            'link', '|', 'preview', 'side-by-side', 'fullscreen', '|', 'guide'],
-          renderingConfig: { codeSyntaxHighlighting: true },
-        });
-        // Auto-highlight code in preview
-        easyMDE.codemirror.on('blur', () => {
-          setTimeout(() => {
-            document.querySelectorAll('.editor-preview pre code').forEach(el => {
-              if (typeof hljs !== 'undefined') hljs.highlightElement(el);
-            });
-          }, 100);
-        });
-
-        // 粘贴截图 → 自动上传并插入到光标处
-        easyMDE.codemirror.on('paste', (cm, e) => {
-          const items = e.clipboardData && e.clipboardData.items;
-          if (!items) return;
-          const files = [];
-          for (const it of items) {
-            if (it.kind === 'file' && /^image\//.test(it.type)) {
-              const f = it.getAsFile();
-              if (f) {
-                const named = new File([f], f.name || `paste-${Date.now()}.png`, { type: f.type });
-                files.push(named);
-              }
-            }
-          }
-          if (files.length) { e.preventDefault(); openMediaModal(); handleImageFiles(files); }
-        });
-
-        // 拖拽图片进编辑器 → 同上
-        const cmWrap = easyMDE.codemirror.getWrapperElement();
-        cmWrap.addEventListener('dragover', (e) => e.preventDefault());
-        cmWrap.addEventListener('drop', (e) => {
-          const files = [...(e.dataTransfer ? e.dataTransfer.files : [])].filter(f => /^image\//.test(f.type));
-          if (files.length) {
-            e.preventDefault();
-            openMediaModal();
-            handleImageFiles(files);
-          }
-        });
-      }
-
-      if (slug) {
-        // Edit existing post
-        const post = postsCache.find(p => p.slug === slug);
-        if (!post) { toast('文章未找到', 'error'); showView('dashboard'); return; }
-
-        $('editor-title').value = post.title || '';
-        $('editor-slug').value = post.slug;
-        $('editor-date').value = post.date ? post.date.substring(0, 10) : '';
-        $('editor-tags').value = (post.tags || []).join(', ');
-        $('editor-desc').value = post.description || '';
-        $('editor-cover').value = post.cover || '';
-        $('editor-draft').checked = post.draft;
-        easyMDE.value(post.body || '');
-
-        // Cover preview
-        if (post.cover) {
-          coverPreview.src = post.cover;
-          coverPreview.classList.add('show');
-        }
-
-        $('save-status').textContent = `编辑: ${post.title || slug}`;
-
-        // Handle delete section
-        $('delete-section').style.display = 'block';
-        $('btn-delete').dataset.slug = slug;
-
-        // Store original for unsaved detection
-        originalFrontmatter = { ...post.frontmatter };
-        originalBody = post.body || '';
-      } else {
-        // New post
-        const today = new Date().toISOString().substring(0, 10);
-        $('editor-date').value = today;
-        $('save-status').textContent = '新建文章';
-
-        $('delete-section').style.display = 'none';
-        originalFrontmatter = null;
-        originalBody = '';
-      }
-
-      // Update slug preview
-      updateSlugPreview();
-    }
-
-    // ---------- Slug auto-generation ----------
-    $('editor-title').addEventListener('input', () => {
-      const slug = $('editor-slug');
-      // Only auto-generate if user hasn't manually edited the slug
-      if (!slug.dataset.userEdited) {
-        slug.value = generateSlug($('editor-title').value);
-        updateSlugPreview();
-      }
-    });
-    $('editor-slug').addEventListener('input', () => {
-      $('editor-slug').dataset.userEdited = 'true';
-      updateSlugPreview();
-    });
-    $('editor-slug').addEventListener('blur', () => {
-      // If slug is empty, re-enable auto-generation
-      if (!$('editor-slug').value.trim()) {
-        delete $('editor-slug').dataset.userEdited;
-      }
-    });
-
-    function generateSlug(title) {
-      return title
-        .toLowerCase()
-        .replace(/[^\w一-鿿\s-]/g, '')
-        .replace(/\s+/g, '-')
-        .replace(/-+/g, '-')
-        .replace(/^-+|-+$/g, '')
-        .substring(0, 80) || 'untitled';
-    }
-
-    function updateSlugPreview() {
-      const slug = $('editor-slug').value || 'untitled';
-      $('slug-preview').textContent = `blog.260607.best/posts/${slug}`;
-    }
-
-    // ---------- Cover preview ----------
-    $('editor-cover').addEventListener('input', () => {
-      const url = $('editor-cover').value.trim();
-      const preview = $('cover-preview');
-      if (url) {
-        preview.src = url;
-        preview.classList.add('show');
-      } else {
-        preview.classList.remove('show');
-      }
-    });
-
-    // Clean up on view change/logout
-    function cleanupOnLeave() {
-      stopDeployPoll();
-    }
-
-    // Track view changes to clean up
-    const originalShowView = showView;
-    showView = function(name) {
-      cleanupOnLeave();
-      return originalShowView(name);
-    };
-    $('btn-logout').addEventListener('click', () => cleanupOnLeave());
-
-    // ---------- Delete confirmation checkbox ----------
-    $('delete-confirm').addEventListener('change', () => {
-      $('btn-delete').disabled = !$('delete-confirm').checked;
-    });
-
-    // ---------- Save ----------
-    async function savePost() {
-      const title = $('editor-title').value.trim();
-      const slug = $('editor-slug').value.trim() || generateSlug(title) || 'untitled';
-      const date = $('editor-date').value || new Date().toISOString().substring(0, 10);
-      const tagsStr = $('editor-tags').value.trim();
-      const tags = tagsStr ? tagsStr.split(/[,，]/).map(t => t.trim()).filter(Boolean) : [];
-      const description = $('editor-desc').value.trim();
-      const cover = $('editor-cover').value.trim() || undefined;
-      const draft = $('editor-draft').checked;
-      const body = easyMDE ? easyMDE.value().trim() : '';
-
-      if (!title) { toast('请输入文章标题', 'error'); return; }
-      if (!body) { toast('文章正文不能为空', 'error'); return; }
-
-      const fm = {
-        title,
-        description,
-        date,
-        tags,
-        cover,
-        draft,
-      };
-      // 保留原文的更新日期字段
-      if (currentSlug && originalFrontmatter?.updated) {
-        fm.updated = originalFrontmatter.updated;
-      }
-      if (fm.cover === undefined) delete fm.cover;
-
-      const fileContent = buildFrontmatter(fm) + body + '\n';
-      const path = `contents/src/content/posts/${encodeURIComponent(slug)}.md`;
-      const message = currentSlug ? `更新文章: ${title}` : `新增文章: ${title}`;
-
-      // Check if slug exists for new posts
-      if (!currentSlug) {
-        try {
-          const existing = await apiGet(`${path}?ref=${config.branch}`);
-          if (existing && existing.name) {
-            toast(`slug「${slug}」已存在，请修改`, 'error');
-            return;
-          }
-        } catch (e) {
-          // Not found — good, proceed
-        }
-      }
-
-      // Get SHA if updating
-      let sha = null;
-      if (currentSlug) {
-        const existing = postsCache.find(p => p.slug === currentSlug);
-        if (existing) sha = existing.sha;
-        // If slug changed, we need to delete old file and create new one
-        if (currentSlug !== slug) {
-          // Delete old file
-          try {
-            await apiDelete(`contents/src/content/posts/${encodeURIComponent(currentSlug)}.md`, {
-              message: `删除旧文章: ${currentSlug}`,
-              sha: sha,
-              branch: config.branch,
-            });
-          } catch (err) {
-            toast(`删除旧文件失败: ${err.message}`, 'error');
-            return;
-          }
-          sha = null; // New file, no SHA
-        }
-      }
-
-      // Fetch a fresh SHA for the current file being edited
-      if (currentSlug === slug && currentSlug) {
-        try {
-          const existingData = await apiGet(`${path}?ref=${config.branch}`);
-          sha = existingData.sha;
-        } catch { /* new file */ }
-      }
-
-      const btn = $('btn-save');
-      const btn2 = $('btn-save-bottom');
-      [btn, btn2].forEach(b => { b.disabled = true; b.textContent = '⏳ 保存中...'; });
-
-      const payload = {
-        message,
-        content: utf8ToB64(fileContent),
-        branch: config.branch,
-      };
-      if (sha) payload.sha = sha;
-
-      try {
-        const result = await apiPut(path, payload);
-        const commitSha = result.commit ? result.commit.sha : null;
-
-        toast(`✅ 已保存！${draft ? '(草稿)' : ''} 部署进行中...`, 'success');
-        currentSlug = slug;
-        $('btn-delete').dataset.slug = slug;
-        $('delete-section').style.display = 'block';
-        $('save-status').textContent = `已保存: ${title}`;
-
-        // Refresh posts, return to dashboard, and track deploy
-        await loadPosts();
-        showView('dashboard');
-        trackDeploy(commitSha); // 开始轮询 Actions 状态
-      } catch (err) {
-        const msg = String(err.message || '');
-        if (/not found|404/i.test(msg)) {
-          toast('保存失败：GitHub 返回 404。多半是 Token 没有写入权限（fine-grained 未勾 Contents:Write，或 classic 未勾 repo scope）。请退出后用有写权限的 Token 重新登录。', 'error');
-        } else {
-          toast(`保存失败: ${msg}`, 'error');
-        }
-      } finally {
-        [btn, btn2].forEach(b => { b.disabled = false; b.textContent = '💾 保存到 GitHub'; });
-      }
-    }
-
-    $('btn-save').addEventListener('click', savePost);
-    $('btn-save-bottom').addEventListener('click', savePost);
-    // Ctrl/Cmd + S shortcut
-    document.addEventListener('keydown', (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === 's') {
-        e.preventDefault();
-        if (views.editor.classList.contains('active')) savePost();
-      }
-    });
-
-    // ---------- Delete ----------
-    $('btn-delete').addEventListener('click', async () => {
-      const slug = currentSlug || $('btn-delete').dataset.slug;
-      if (!slug) {
-        toast('删除失败：未找到文章 slug，请返回列表重新打开文章', 'error');
-        return;
-      }
-
-      const confirmed = await showModal(
-        '确认删除',
-        `确定要删除「${$('editor-title').value || slug}」吗？\n此操作不可撤销。`,
-        '确认删除'
-      );
-      if (!confirmed) return;
-
-      const post = postsCache.find(p => p.slug === slug);
-      const filePath = `contents/src/content/posts/${encodeURIComponent(slug)}.md`;
-
-      try {
-        // Fetch a fresh SHA so a stale cached SHA doesn't cause 409/422
-        let sha = post ? post.sha : null;
-        try {
-          const fresh = await apiGet(`${filePath}?ref=${config.branch}`);
-          sha = fresh.sha;
-        } catch { /* file may already be gone — proceed with cached sha */ }
-
-        await apiDelete(filePath, {
-          message: `删除文章: ${post?.title || slug}`,
-          sha: sha,
-          branch: config.branch,
-        });
-
-        toast('🗑️ 文章已删除', 'success');
-        showView('dashboard');
-        await loadPosts();
-      } catch (err) {
-        const msg = String(err.message || '');
-        if (/not found|404/i.test(msg)) {
-          toast('删除失败：文件不存在或路径不匹配（404）。可能是 slug 含特殊字符，请刷新列表后重试。', 'error');
-        } else if (/409|conflict|does not match/i.test(msg)) {
-          toast('删除失败：SHA 不匹配（409）。请刷新文章列表后重试。', 'error');
-        } else if (/422|sha/i.test(msg)) {
-          toast('删除失败：缺少 SHA（422）。请刷新文章列表后重试。', 'error');
-        } else {
-          toast(`删除失败: ${msg}`, 'error');
-        }
-      }
-    });
-
-    // ---------- 明暗主题 ----------
-    const THEME_KEY = 'admin-theme';
-    function applyAdminTheme(t) {
-      document.documentElement.dataset.theme = t;
-      const b = $('theme-toggle');
-      if (b) b.textContent = t === 'dark' ? '☀️' : '🌙';
-    }
-    applyAdminTheme(localStorage.getItem(THEME_KEY) || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
-    $('theme-toggle').addEventListener('click', () => {
-      const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-      localStorage.setItem(THEME_KEY, next);
-      applyAdminTheme(next);
-    });
-
-    // ---------- 面板切换（文章 / 说说 / 数据） ----------
-    let currentSection = 'posts';
-    let momentsCache = null;
-    let momentsLoaded = false;
-
-    function showSection(name) {
-      currentSection = name;
-      ['posts', 'moments', 'data'].forEach(s => {
-        const el = $('panel-' + s);
-        if (el) el.classList.toggle('active', s === name);
-      });
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.section === name));
-      if (name === 'moments') {
-        const md = $('moment-date');
-        if (md && !md.value) md.value = new Date().toISOString().substring(0, 10);
-        if (!momentsLoaded) loadMoments();
-      }
-      if (name === 'data') {
-        if (!dataFiles.gallery.loaded) loadDataFile('gallery');
-        if (!dataFiles.friends.loaded) loadDataFile('friends');
-      }
-    }
-    $('tab-bar').addEventListener('click', (e) => {
-      const b = e.target.closest('.tab-btn');
-      if (b) showSection(b.dataset.section);
-    });
-
-    // ---------- 说说管理 ----------
-    async function loadMoments() {
-      try {
-        let items = [];
-        try {
-          items = await apiGet(`contents/src/content/moments?ref=${config.branch}`);
-        } catch (e) {
-          if (!/not found|404/i.test(e.message)) throw e;
-        }
-        const files = Array.isArray(items) ? items.filter(f => f.name.endsWith('.md') && f.type === 'file') : [];
-        const list = [];
-        for (const file of files) {
-          try {
-            const data = await apiGet(`contents/src/content/moments/${encodeURIComponent(file.name)}`);
-            const { frontmatter, body } = parseFrontmatter(b64ToUtf8(data.content));
-            list.push({
-              file: file.name,
-              sha: data.sha,
-              date: String(frontmatter.date || '').substring(0, 10) || file.name.replace(/\.md$/, ''),
-              text: body,
-            });
-          } catch { /* 单条失败跳过 */ }
-        }
-        list.sort((a, b) => String(b.date).localeCompare(String(a.date)));
-        momentsCache = list;
-        momentsLoaded = true;
-        renderMoments();
-      } catch (err) {
-        toast(`加载说说失败：${err.message}`, 'error');
-      }
-    }
-
-    function renderMoments() {
-      const wrap = $('moments-list');
-      const empty = $('moments-empty');
-      const list = momentsCache || [];
-      if (!list.length) {
-        wrap.innerHTML = '';
-        empty.classList.remove('hidden');
-        return;
-      }
-      empty.classList.add('hidden');
-      wrap.innerHTML = list.map(m => `
-        <div class="moment-item" data-file="${escAttr(m.file)}">
-          <span class="m-date">${escHtml(formatDate(m.date))}</span>
-          <div class="m-text">${escHtml(m.text)}</div>
-          <div class="m-actions"><button class="btn btn-danger btn-sm m-del" title="删除这条说说">🗑️</button></div>
-        </div>
-      `).join('');
-    }
-
-    $('moments-list').addEventListener('click', async (e) => {
-      const del = e.target.closest('.m-del');
-      if (!del) return;
-      const item = del.closest('.moment-item');
-      const file = item && item.dataset.file;
-      if (!file) return;
-      const ok = await showModal('删除这条说说？', '删除后将提交到仓库并触发部署，无法轻易恢复。', '确认删除');
-      if (!ok) return;
-      try {
-        let sha = null;
-        try {
-          const fresh = await apiGet(`contents/src/content/moments/${encodeURIComponent(file)}?ref=${config.branch}`);
-          sha = fresh.sha;
-        } catch { /* 文件可能已不存在 */ }
-        if (!sha) throw new Error('文件不存在或已被删除');
-        await apiDelete(`contents/src/content/moments/${encodeURIComponent(file)}`, {
-          message: `删除说说: ${file}`,
-          sha,
-          branch: config.branch,
-        });
-        toast('🗑️ 说说已删除', 'success');
-        trackDeploy(null);
-        await loadMoments();
-      } catch (err) {
-        toast(`删除失败：${err.message}`, 'error');
-      }
-    });
-
-    $('moment-publish').addEventListener('click', async () => {
-      const text = $('moment-text').value.trim();
-      if (!text) { toast('写点内容再发布吧', 'error'); return; }
-      const dateInput = $('moment-date').value || new Date().toISOString().substring(0, 10);
-      // 文件名冲突：先查内存缓存，再逐个探测远端（缓存可能过期，避免静默覆盖）
-      const existsRemote = async (f) => {
-        try { await apiGet(`contents/src/content/moments/${encodeURIComponent(f)}?ref=${config.branch}`); return true; }
-        catch { return false; }
-      };
-      let name = `${dateInput}.md`;
-      let n = 2;
-      while ((momentsCache || []).some(m => m.file === name) || await existsRemote(name)) {
-        name = `${dateInput}-${n}.md`;
-        n++;
-      }
-      const content = buildFrontmatter({ date: dateInput }) + text + '\n';
-      const btn = $('moment-publish');
-      btn.disabled = true; btn.textContent = '⏳ 发布中...';
-      try {
-        const result = await apiPut(`contents/src/content/moments/${encodeURIComponent(name)}`, {
-          message: `新增说说: ${dateInput}`,
-          content: utf8ToB64(content),
-          branch: config.branch,
-        });
-        $('moment-text').value = '';
-        toast('✨ 说说已发布', 'success');
-        trackDeploy(result.commit ? result.commit.sha : null);
-        await loadMoments();
-      } catch (err) {
-        toast(`发布失败：${err.message}`, 'error');
-      } finally {
-        btn.disabled = false; btn.textContent = '✨ 发布说说';
-      }
-    });
-
-    // ---------- 相册 / 友链 数据编辑 ----------
-    const dataFiles = {
-      gallery: { path: 'contents/src/data/gallery.json', label: '相册', loaded: false, sha: null, json: null },
-      friends: { path: 'contents/src/data/friends.json', label: '友链', loaded: false, sha: null, json: null },
-    };
-
-    function ensureGalleryShape() {
-      const d = dataFiles.gallery;
-      if (!d.json || typeof d.json !== 'object' || Array.isArray(d.json)) d.json = {};
-      if (!Array.isArray(d.json.photos)) d.json.photos = [];
-    }
-
-    async function loadDataFile(kind) {
-      const d = dataFiles[kind];
-      try {
-        const data = await apiGet(`${d.path}?ref=${config.branch}`);
-        d.sha = data.sha;
-        d.json = JSON.parse(b64ToUtf8(data.content));
-        d.loaded = true;
-        kind === 'gallery' ? renderGalleryRows() : renderFriendRows();
-      } catch (e) {
-        const msg = String(e.message || '');
-        if (/not found|404/i.test(msg)) {
-          d.json = kind === 'gallery' ? {} : [];
-          ensureGalleryShape.call(null);
-          if (!Array.isArray(dataFiles.friends.json)) dataFiles.friends.json = [];
-          d.loaded = true;
-          kind === 'gallery' ? renderGalleryRows() : renderFriendRows();
-        } else {
-          $(kind + '-status').textContent = '加载失败：' + msg;
-        }
-      }
-    }
-
-    function galleryRowTemplate(p = {}) {
-      const dims = (p.w && p.h) ? `${p.w}×${p.h}` : '';
-      return `
-        <div class="data-row g-row" ${p.w && p.h ? `data-w="${p.w}" data-h="${p.h}"` : ''}>
-          <img class="g-thumb" src="${escAttr(p.src || '')}" alt="" onerror="this.style.opacity=.25">
-          <div class="row-fields">
-            <input class="input g-src" value="${escAttr(p.src || '')}" placeholder="图片链接 https://...（或点右侧 ☁️ 直接传图床）">
-            <div class="f-grid">
-              <input class="input g-alt" value="${escAttr(p.alt || '')}" placeholder="说明">
-              <input class="input g-loc" value="${escAttr(p.location || '')}" placeholder="地点（可选）">
-            </div>
-            <span class="g-dims" style="font-size:.72rem;color:var(--gray-light);">${dims ? escHtml(dims) + ' · 保存时自动补全' : '保存时自动探测图片尺寸'}</span>
-          </div>
-          <div style="display:flex;flex-direction:column;gap:6px;">
-            <button class="btn btn-ghost btn-sm g-up" title="从本机选择图片直接上传到图床">☁️ 传图</button>
-            <button class="btn btn-danger btn-sm g-del">删除</button>
-          </div>
-        </div>`;
-    }
-
-    function renderGalleryRows() {
-      ensureGalleryShape();
-      const photos = dataFiles.gallery.json.photos;
-      const rows = $('gallery-rows');
-      if (!photos.length) {
-        rows.innerHTML = '<p class="hint" style="padding:8px 0;">暂无图片，点击下方「添加图片」</p>';
-        return;
-      }
-      rows.innerHTML = photos.map(p => galleryRowTemplate(p)).join('');
-    }
-
-    // 探测图片真实宽高（用于相册页预留布局空间，杜绝加载时回流卡顿）
-    function probeImageDims(url) {
-      return new Promise((resolve) => {
-        if (!/^https?:\/\//.test(url)) { resolve(null); return; }
-        const img = new Image();
-        const timer = setTimeout(() => { img.src = ''; resolve(null); }, 15000);
-        img.onload = () => {
-          clearTimeout(timer);
-          resolve(img.naturalWidth > 0 ? { w: img.naturalWidth, h: img.naturalHeight } : null);
-        };
-        img.onerror = () => { clearTimeout(timer); resolve(null); };
-        img.src = url;
-      });
-    }
-
-    function setRowDims(row, w, h) {
-      if (!row) return;
-      if (w && h) { row.dataset.w = String(w); row.dataset.h = String(h); }
-      else { delete row.dataset.w; delete row.dataset.h; }
-      const label = row.querySelector('.g-dims');
-      if (label) label.textContent = (w && h) ? `${w}×${h}` : '保存时自动探测图片尺寸';
-    }
-
-    async function collectGallery() {
-      const out = {};
-      const base = dataFiles.gallery.json || {};
-      if (base.note) out.note = base.note;
-      const rowsAll = document.querySelectorAll('#gallery-rows .g-row');
-      // 逐行补全缺失的宽高（相册页据此预留空间，消除加载回流）
-      for (const row of rowsAll) {
-        const src = row.querySelector('.g-src').value.trim();
-        if (!src) continue;
-        if (!row.dataset.w || !row.dataset.h) {
-          const dims = await probeImageDims(src);
-          if (dims) setRowDims(row, dims.w, dims.h);
-        }
-      }
-      const photos = [];
-      rowsAll.forEach(row => {
-        const src = row.querySelector('.g-src').value.trim();
-        if (!src) return;
-        const item = { src };
-        const alt = row.querySelector('.g-alt').value.trim();
-        const location = row.querySelector('.g-loc').value.trim();
-        if (alt) item.alt = alt;
-        if (location) item.location = location;
-        const w = parseInt(row.dataset.w, 10), h = parseInt(row.dataset.h, 10);
-        if (w > 0 && h > 0) { item.w = w; item.h = h; }
-        photos.push(item);
-      });
-      out.photos = photos;
-      return { json: out, skipped: rowsAll.length - photos.length };
-    }
-
-    function renderFriendRows() {
-      const d = dataFiles.friends;
-      const list = Array.isArray(d.json) ? d.json : [];
-      const rows = $('friends-rows');
-      if (!list.length) {
-        rows.innerHTML = '<p class="hint" style="padding:8px 0;">暂无友链，点击下方「添加友链」</p>';
-        return;
-      }
-      rows.innerHTML = list.map(f => `
-        <div class="data-row f-row">
-          <img class="g-thumb f-avatar-img" style="border-radius:999px;width:48px;height:48px;" src="${escAttr(f.avatar || '')}" alt="" onerror="this.style.opacity=.25">
-          <div class="row-fields">
-            <div class="f-grid">
-              <input class="input f-name" value="${escAttr(f.name || '')}" placeholder="名称 *">
-              <input class="input f-url" value="${escAttr(f.url || '')}" placeholder="站点链接 *">
-            </div>
-            <input class="input f-desc" value="${escAttr(f.description || '')}" placeholder="一句话介绍">
-            <div class="f-grid">
-              <input class="input f-avatar-url" value="${escAttr(f.avatar || '')}" placeholder="头像地址（可选）">
-              <input class="input f-feed" value="${escAttr(f.feed || '')}" placeholder="RSS 地址（参与朋友圈聚合，可选）">
-            </div>
-          </div>
-          <button class="btn btn-danger btn-sm f-del">删除</button>
-        </div>
-      `).join('');
-    }
-
-    function collectFriends() {
-      const list = [];
-      const rowsAll = document.querySelectorAll('#friends-rows .f-row').length;
-      document.querySelectorAll('#friends-rows .f-row').forEach(row => {
-        const name = row.querySelector('.f-name').value.trim();
-        const url = row.querySelector('.f-url').value.trim();
-        if (!name || !url) return;
-        const item = { name, url };
-        const avatar = row.querySelector('.f-avatar-url').value.trim();
-        const description = row.querySelector('.f-desc').value.trim();
-        const feed = row.querySelector('.f-feed').value.trim();
-        if (avatar) item.avatar = avatar;
-        if (description) item.description = description;
-        if (feed) item.feed = feed;
-        list.push(item);
-      });
-      return { json: list, skipped: rowsAll - list.length };
-    }
-
-    async function saveDataFile(kind) {
-      const d = dataFiles[kind];
-      const status = $(kind + '-status');
-      const btn = $('btn-save-' + kind);
-      btn.disabled = true;
-      status.textContent = kind === 'gallery' ? '探测图片尺寸中…' : '保存中…';
-      try {
-        const res = kind === 'gallery' ? await collectGallery() : collectFriends();
-        const json = res.json;
-        const payload = {
-          message: kind === 'gallery' ? '更新相册数据' : '更新友链数据',
-          content: utf8ToB64(JSON.stringify(json, null, 2) + '\n'),
-          branch: config.branch,
-        };
-        if (d.sha) payload.sha = d.sha;
-        const result = await apiPut(d.path, payload);
-        if (result.content && result.content.sha) d.sha = result.content.sha;
-        status.textContent = `已保存 ✓${res.skipped ? `（忽略 ${res.skipped} 行缺必填项）` : ''}`;
-        toast(`✅ ${d.label}已更新`, 'success');
-        if (res.skipped) toast(`有 ${res.skipped} 行缺少必填项被忽略`, 'info');
-        trackDeploy(result.commit ? result.commit.sha : null);
-      } catch (err) {
-        status.textContent = '保存失败';
-        toast(`${d.label}保存失败：${err.message}`, 'error');
-      } finally {
-        btn.disabled = false;
-      }
-    }
-
-    $('btn-add-photo').addEventListener('click', () => {
-      ensureGalleryShape();
-      dataFiles.gallery.json.photos.push({});
-      const rows = $('gallery-rows');
-      const hint = rows.querySelector('p.hint');
-      if (hint) hint.remove();
-      rows.insertAdjacentHTML('beforeend', galleryRowTemplate());
-      rows.querySelector('.data-row:last-child .g-src').focus();
-    });
-
-    $('btn-add-friend').addEventListener('click', () => {
-      if (!Array.isArray(dataFiles.friends.json)) dataFiles.friends.json = [];
-      const rows = $('friends-rows');
-      const hint = rows.querySelector('p.hint');
-      if (hint) hint.remove();
-      rows.insertAdjacentHTML('beforeend', `
-        <div class="data-row f-row">
-          <img class="g-thumb f-avatar-img" src="" alt="" style="border-radius:999px;width:48px;height:48px;opacity:.35;">
-          <div class="row-fields">
-            <div class="f-grid">
-              <input class="input f-name" value="" placeholder="名称 *">
-              <input class="input f-url" value="" placeholder="站点链接 *">
-            </div>
-            <input class="input f-desc" value="" placeholder="一句话介绍">
-            <div class="f-grid">
-              <input class="input f-avatar-url" value="" placeholder="头像地址（可选）">
-              <input class="input f-feed" value="" placeholder="RSS 地址（参与朋友圈聚合，可选）">
-            </div>
-          </div>
-          <button class="btn btn-danger btn-sm f-del">删除</button>
-        </div>`);
-      rows.querySelector('.data-row:last-child .f-name').focus();
-    });
-
-    // 行内删除 / 缩略图实时预览 / 尺寸自动探测 / ☁️ 传图
-    $('gallery-rows').addEventListener('click', (e) => {
-      const del = e.target.closest('.g-del');
-      if (del) { del.closest('.data-row').remove(); return; }
-      const up = e.target.closest('.g-up');
-      if (up) {
-        galleryUploadRow = up.closest('.data-row');
-        $('gallery-file-input').click();
-      }
-    });
-    // 相册行：直接上传本机图片到个人图床（多张时第一张填入当前行，其余追加新行）
-    let galleryUploadRow = null;
-    let gProbeTimer = null;
-    $('gallery-file-input').addEventListener('change', async (e) => {
-      const files = [...e.target.files].filter(f => /^image\//.test(f.type));
-      e.target.value = '';
-      if (!files.length) return;
-      const host = ($('imgbed-host').value.trim() || 'https://img.260607.best').replace(/\/+$/, '');
-      const key = $('imgbed-key').value.trim();
-      if (!key) { toast('请先在「文章 → 插入图片」里配置图床密钥', 'error'); return; }
-      const status = $('gallery-status');
-      status.textContent = `☁️ 上传中（0/${files.length}）…`;
-      try {
-        const results = await uploadToImgBed(files);
-        let done = 0, failed = 0;
-        for (let i = 0; i < files.length; i++) {
-          const r = results[i] || {};
-          if (!r.url) { failed++; continue; }
-          let row = (i === 0 && galleryUploadRow && !galleryUploadRow.querySelector('.g-src').value.trim())
-            ? galleryUploadRow : null;
-          if (!row) {
-            ensureGalleryShape();
-            dataFiles.gallery.json.photos.push({});
-            const wrap = $('gallery-rows');
-            const hint = wrap.querySelector('p.hint');
-            if (hint) hint.remove();
-            wrap.insertAdjacentHTML('beforeend', galleryRowTemplate());
-            row = wrap.querySelector('.data-row:last-child');
-          }
-          const srcInput = row.querySelector('.g-src');
-          srcInput.value = r.url;
-          const thumb = row.querySelector('.g-thumb');
-          thumb.src = r.url; thumb.style.opacity = '1';
-          const dims = await probeImageDims(r.url);
-          if (dims) setRowDims(row, dims.w, dims.h);
-          done++;
-          status.textContent = `☁️ 上传中（${done}/${files.length}）…`;
-        }
-        status.textContent = failed ? `${done} 张成功，${failed} 张失败` : `${done} 张已上传 ✓`;
-        toast(failed ? `有 ${failed} 张上传失败` : '✅ 已上传到图床，记得保存相册', failed ? 'error' : 'success');
-      } catch (err) {
-        status.textContent = '上传失败';
-        toast('图床上传失败：' + err.message, 'error');
-      } finally {
-        galleryUploadRow = null;
-      }
-    });
-    $('gallery-rows').addEventListener('input', (e) => {
-      if (e.target.classList.contains('g-src')) {
-        const row = e.target.closest('.data-row');
-        const img = row.querySelector('.g-thumb');
-        img.src = e.target.value.trim();
-        img.style.opacity = '1';
-        setRowDims(row, null, null); // URL 变了，尺寸待重新探测
-        clearTimeout(gProbeTimer);
-        gProbeTimer = setTimeout(async () => {
-          const url = e.target.value.trim();
-          if (!url || !/^https?:\/\//.test(url)) return;
-          const dims = await probeImageDims(url);
-          if (dims && e.target.value.trim() === url) setRowDims(row, dims.w, dims.h);
-        }, 600);
-      }
-    });
-    $('friends-rows').addEventListener('click', (e) => {
-      const b = e.target.closest('.f-del');
-      if (b) b.closest('.data-row').remove();
-    });
-    $('friends-rows').addEventListener('input', (e) => {
-      if (e.target.classList.contains('f-avatar-url')) {
-        const img = e.target.closest('.data-row').querySelector('.f-avatar-img');
-        img.src = e.target.value.trim();
-        img.style.opacity = '1';
-      }
-    });
-
-    $('btn-save-gallery').addEventListener('click', () => saveDataFile('gallery'));
-    $('btn-save-friends').addEventListener('click', () => saveDataFile('friends'));
-
-    // ---------- 插入图片：个人图床 / 仓库 / 链接 / 粘贴截图 ----------
-    const IMG_BASE = 'https://blog.260607.best/images/posts';
-    const IMGBED_KEY = 'imgbed-config';
-    let mediaDirCache = null;
-    let mediaUploading = false;
-
-    // 图床配置（域名 + 密钥），存 localStorage
-    function loadImgbedConfig() {
-      try {
-        const c = JSON.parse(localStorage.getItem(IMGBED_KEY) || '{}');
-        $('imgbed-host').value = c.host || 'https://img.260607.best';
-        $('imgbed-key').value = c.key || '';
-      } catch {
-        $('imgbed-host').value = 'https://img.260607.best';
-      }
-    }
-    function saveImgbedConfig() {
-      localStorage.setItem(IMGBED_KEY, JSON.stringify({
-        host: $('imgbed-host').value.trim(),
-        key: $('imgbed-key').value,
-      }));
-    }
-    ['input', 'change'].forEach(ev => {
-      $('imgbed-host').addEventListener(ev, saveImgbedConfig);
-      $('imgbed-key').addEventListener(ev, saveImgbedConfig);
-    });
-    document.querySelectorAll('input[name="img-target"]').forEach(r =>
-      r.addEventListener('change', () => { $('imgbed-config').style.display = imageTarget() === 'imgbed' ? 'block' : 'none'; }));
-    function imageTarget() {
-      const el = document.querySelector('input[name="img-target"]:checked');
-      return el ? el.value : 'imgbed';
-    }
-    loadImgbedConfig();
-
-    function openMediaModal() {
-      $('upload-progress').innerHTML = '';
-      $('media-modal').classList.add('show');
-      switchMediaTab('upload');
-    }
-    function closeMediaModal() { $('media-modal').classList.remove('show'); }
-
-    function switchMediaTab(name) {
-      document.querySelectorAll('[data-mtab]').forEach(b => b.classList.toggle('active', b.dataset.mtab === name));
-      $('mtab-upload').style.display = name === 'upload' ? 'block' : 'none';
-      $('mtab-url').style.display = name === 'url' ? 'block' : 'none';
-    }
-    document.querySelectorAll('[data-mtab]').forEach(b => b.addEventListener('click', () => switchMediaTab(b.dataset.mtab)));
-    $('media-close').addEventListener('click', closeMediaModal);
-    $('media-modal').addEventListener('click', (e) => { if (e.target === $('media-modal')) closeMediaModal(); });
-
-    function mediaDirName() {
-      if (mediaDirCache) return mediaDirCache;
-      const d = ($('editor-date').value || new Date().toISOString().substring(0, 10)).replaceAll('-', '');
-      const slug = ($('editor-slug').value.trim() || generateSlug($('editor-title').value) || 'post')
-        .replace(/[^\w-]+/g, '').slice(0, 40) || 'post';
-      mediaDirCache = `${d}-${slug}`;
-      return mediaDirCache;
-    }
-
-    function insertAtCursor(text) {
-      if (!easyMDE) return;
-      const cm = easyMDE.codemirror;
-      const pos = cm.getCursor();
-      cm.replaceSelection(text);
-      cm.setCursor({ line: pos.line, ch: pos.ch + text.length });
-      cm.focus();
-    }
-
-    // ☁️ 个人图床（img.260607.best Worker）：POST /api/upload，multipart 可带多张，
-    // 返回 { results: [{ name, url, md, ok } | { name, error }] }，顺序与上传一致
-    async function uploadToImgBed(files) {
-      const host = ($('imgbed-host').value.trim() || 'https://img.260607.best').replace(/\/+$/, '');
-      const key = $('imgbed-key').value.trim();
-      if (!key) throw new Error('请先在上方填写图床密钥');
-      const fd = new FormData();
-      files.forEach(f => fd.append('file', f));
-      const resp = await fetch(host + '/api/upload', {
-        method: 'POST',
-        headers: { 'X-Auth-Token': key },
-        body: fd,
-        signal: AbortSignal.timeout(120000), // 多张批量给足时间
-      });
-      const data = await resp.json().catch(() => ({}));
-      if (!resp.ok) throw new Error(data.error || `HTTP ${resp.status}`);
-      if (!Array.isArray(data.results)) throw new Error('图床返回格式异常');
-      return data.results;
-    }
-
-    async function handleImageFiles(fileList) {
-      const list = [...fileList];
-      let touchedRepo = false;
-      // 先为每张占一行进度（唯一键：同名文件互不干扰）
-      const rows = list.map((f, i) => {
-        const label = f.name || `clipboard-${i + 1}.png`;
-        const uid = `${label}#${Date.now()}-${i}`;
-        progressRow(uid, label, 'loading');
-        return { uid, label, file: f };
-      });
-
-      try {
-        const staged = [];
-        if (imageTarget() === 'imgbed') {
-          // ☁️ 个人图床：一次请求批量上传全部，按原顺序逐张插入光标处
-          const results = await uploadToImgBed(list);
-          for (let i = 0; i < rows.length; i++) {
-            const r = (results || [])[i] || {};
-            const { uid, label } = rows[i];
-            if (r.url) {
-              const token = insertImagePlaceholder(r.url, label);
-              staged.push({ uid, label, url: r.url, alt: altFromName(label), token });
-              progressRow(uid, label, 'ok', r.url);
-            } else {
-              progressRow(uid, label, 'err', r.error || '上传失败');
-            }
-          }
-        } else {
-          // 📦 博客仓库：逐张提交（GitHub API 无批量）
-          for (const { uid, label, file } of rows) {
-            try {
-              const r = await uploadOneImageToRepo(file);
-              touchedRepo = true;
-              const token = insertImagePlaceholder(r, label);
-              staged.push({ uid, label, url: r, alt: altFromName(label), token });
-              progressRow(uid, label, 'ok', r);
-            } catch (err) {
-              progressRow(uid, label, 'err', err.message);
-            }
-          }
-        }
-        // 上传完立刻问图注，不想写就点「稍后再写」，占位符会保留成普通图片语法
-        if (staged.length) openCaptionPanel(staged);
-      } catch (err) {
-        // 整批失败（网络/密钥错误等）：所有行标记错误
-        rows.forEach(({ uid, label }) => progressRow(uid, label, 'err', err.message));
-      }
-      if (touchedRepo) trackDeploy(null);
-    }
-
-    async function uploadOneImageToRepo(file) {
-      if (!/^image\//.test(file.type)) throw new Error('仅支持图片文件');
-      if (file.size > 4 * 1024 * 1024) throw new Error('超过 4MB（仓库模式限制）');
-      const buf = await file.arrayBuffer();
-      const bytes = new Uint8Array(buf);
-      let bin = '';
-      const CHUNK = 0x8000;
-      for (let i = 0; i < bytes.length; i += CHUNK) {
-        bin += String.fromCharCode.apply(null, bytes.subarray(i, i + CHUNK));
-      }
-      const dir = mediaDirName();
-      const safeName = (file.name || 'img.png').replace(/[^\w.\-]+/g, '-').replace(/^-+|-+$/g, '') || 'img.png';
-      const fname = `${Date.now().toString(36)}-${safeName}`;
-      await apiPut(`contents/public/images/posts/${dir}/${fname}`, {
-        message: `上传配图: ${safeName}`,
-        content: btoa(bin),
-        branch: config.branch,
-      });
-      return `${IMG_BASE}/${dir}/${fname}`;
-    }
-
-    function progressRow(uid, label, state, note) {
-      const wrap = $('upload-progress');
-      let row = wrap.querySelector(`[data-name="${CSS.escape(uid)}"]`);
-      if (!row) {
-        row = document.createElement('div');
-        row.className = 'upload-row';
-        row.dataset.name = uid;
-        wrap.appendChild(row);
-      }
-      row.innerHTML = '';
-      if (state === 'loading') {
-        const s = document.createElement('span'); s.className = 'spinner';
-        const t = document.createElement('span'); t.textContent = `${label} 上传中…`;
-        row.append(s, t);
-      } else if (state === 'ok') {
-        const ok = document.createElement('span'); ok.className = 'u-ok'; ok.textContent = '✅ 已插入光标处';
-        row.append(ok, makeLink(note, '查看'));
-      } else if (state === 'err') {
-        const err = document.createElement('span'); err.className = 'u-err';
-        err.textContent = `❌ ${label}：${note}`;
-        row.appendChild(err);
-      }
-    }
-
-    // ---------- 图注：占位图 → figure 块 ----------
-    // 上传成功的图片先以占位标记记在 pendingCaptions 里，
-    // 由图注面板收集 alt / 图注文本后统一改写正文，用户不写图注也能照常用。
-    let pendingCaptions = [];
-    let capPlaceholderSeq = 0;
-    const CAP_MARK = '\u200bCAP';
-
-    function openCaptionPanel(items) {
-      pendingCaptions = items;
-      const wrap = $('cap-list');
-      wrap.innerHTML = '';
-      items.forEach((it, i) => {
-        const row = document.createElement('div');
-        row.className = 'cap-item';
-        row.innerHTML =
-          '<img class="cap-thumb" alt="" src="' + escAttr(it.url) + '">' +
-          '<div class="cap-fields">' +
-            '<input class="input cap-alt" placeholder="alt：无障碍描述（图片加载失败时显示）" value="' + escAttr(it.alt || '') + '">' +
-            '<input class="input cap-text" placeholder="图注：图片下方显示的说明文字">' +
-          '</div>';
-        wrap.appendChild(row);
-      });
-      $('cap-count').textContent = items.length + ' 张';
-      $('cap-panel').hidden = false;
-      const first = wrap.querySelector('.cap-text');
-      if (first) setTimeout(() => first.focus(), 60);
-      // 面板内回车 = 跳到下一张的图注，不用鼠标
-      wrap.addEventListener('keydown', (e) => {
-        if (e.key !== 'Enter') return;
-        e.preventDefault();
-        const all = [...wrap.querySelectorAll('.cap-text')];
-        const next = all[all.indexOf(e.target) + 1];
-        if (next) next.focus(); else applyCaptions();
-      });
-    }
-
-    // figure 内的图注是原始 HTML，Astro 不会解析其中的 markdown，
-    // 所以这里写入前先把 **强调** / `代码` 转成对应标签。
-    function inlineMdToHtml(text) {
-      return escHtml(String(text))
-        .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-        .replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>')
-        .replace(/`([^`]+)`/g, '<code>$1</code>');
-    }
-
-    // 把 figure HTML 折叠成单行可编辑文本，便于在 CodeMirror 里阅读与回改
-    function figureToText(url, alt, caption) {
-      const a = (alt || caption || '图片').replace(/"/g, '&quot;');
-      const c = inlineMdToHtml(String(caption).replace(/\s*\n\s*/g, ' '));
-      return '<figure class="post-figure">' +
-        '<img src="' + url + '" alt="' + a + '" loading="lazy" />' +
-        '<figcaption>' + c + '</figcaption></figure>';
-    }
-
-    // ---------- 给已有图片补图注 ----------
-    // 光标落在某张 ![alt](url) 上（或选中了这行）时调用，
-    // 直接把该行升级成 figure，img.src 不变，只是包一层 + 补 figcaption。
-    const MD_IMG_RE = /^!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)$/;
-    const FIGURE_RE = /^<figure\b[^>]*>\s*<img\b([^>]*)\/?>(?:\s*<figcaption>([\s\S]*?)<\/figcaption>)?\s*<\/figure>$/i;
-
-    function parseFigureHtml(text) {
-      const m = String(text || '').trim().match(FIGURE_RE);
-      if (!m) return null;
-      const attrs = m[1] || '';
-      const srcM = attrs.match(/\bsrc=["']([^"']+)["']/i);
-      const altM = attrs.match(/\balt=["']([^"']*)["']/i);
-      if (!srcM) return null;
-      let caption = (m[2] || '').trim();
-      if (caption) {
-        const tmp = document.createElement('div');
-        tmp.innerHTML = caption;
-        caption = (tmp.textContent || '').trim();
-      }
-      return { url: srcM[1], alt: altM ? altM[1] : '', caption };
-    }
-
-    function openCaptionForSelection() {
-      if (!easyMDE) return;
-      const cm = easyMDE.codemirror;
-      const sel = cm.getSelection();
-      let from = cm.getCursor('from'), to = cm.getCursor('to');
-      let text = sel;
-      if (!sel) {
-        const line = cm.getLine(from.line) || '';
-        const trimmed = line.trim();
-        const findFigureRange = () => {
-          let start = -1, end = -1;
-          for (let i = from.line; i >= 0; i--) {
-            const l = cm.getLine(i) || '';
-            if (/<\/figure>/i.test(l) && i < from.line) break;
-            if (/<figure\b/i.test(l)) { start = i; break; }
-          }
-          if (start < 0) return null;
-          for (let i = start; i < cm.lineCount(); i++) {
-            if (/<\/figure>/i.test(cm.getLine(i) || '')) { end = i; break; }
-          }
-          if (end < 0 || from.line > end) return null;
-          return { start, end };
-        };
-
-        if (/^<figure\b/i.test(trimmed)) {
-          let endLine = from.line;
-          for (let i = from.line; i < cm.lineCount(); i++) {
-            if (/<\/figure>/i.test(cm.getLine(i) || '')) { endLine = i; break; }
-          }
-          from = { line: from.line, ch: 0 };
-          to = { line: endLine, ch: (cm.getLine(endLine) || '').length };
-          text = cm.getRange(from, to).trim();
-        } else {
-          const figRange = findFigureRange();
-          if (figRange) {
-            from = { line: figRange.start, ch: 0 };
-            to = { line: figRange.end, ch: (cm.getLine(figRange.end) || '').length };
-            text = cm.getRange(from, to).trim();
-          } else {
-            from = { line: from.line, ch: 0 };
-            to = { line: from.line, ch: line.length };
-            text = line;
-          }
-        }
-      }
-
-      let url = '', alt = '', caption = '';
-      const fig = parseFigureHtml(String(text || '').trim());
-      if (fig) {
-        url = fig.url; alt = fig.alt; caption = fig.caption;
-      } else {
-        const m = String(text || '').trim().match(MD_IMG_RE);
-        if (!m) {
-          toast('请将光标放在图片行（Markdown 图片或 figure 图注块）上，再点击加图注', 'error');
-          return;
-        }
-        url = m[2]; alt = m[1];
-      }
-
-      const token = 'SEL' + (++capPlaceholderSeq);
-      cm.replaceRange(CAP_MARK + token + '\n', from, to);
-      setTimeout(() => {
-        openCaptionPanel([{ uid: url, label: url.split('/').pop() || url, url, alt, token }]);
-        const row = $('cap-list').querySelector('.cap-item');
-        if (row) {
-          if (caption) row.querySelector('.cap-text').value = caption;
-          row.querySelector('.cap-text').focus();
-          row.scrollIntoView({ block: 'nearest' });
-        }
-      }, 30);
-    }
-
-    function applyCaptions() {
-      const rows = [...$('cap-list').querySelectorAll('.cap-item')];
-      let md = easyMDE.value();
-      let changed = 0;
-      rows.forEach((row, i) => {
-        const it = pendingCaptions[i];
-        if (!it) return;
-        const alt = row.querySelector('.cap-alt').value.trim();
-        const cap = row.querySelector('.cap-text').value.trim();
-        const marker = CAP_MARK + it.token;
-        if (!md.includes(marker)) return; // 已被手动改动，跳过避免破坏
-        const plain = '![' + (alt || '图片') + '](' + it.url + ')';
-        md = md.replace(marker, cap ? figureToText(it.url, alt, cap) : plain);
-        changed++;
-      });
-      if (changed) {
-        easyMDE.value(md);
-        toast(changed + ' 处图片已' + (rows.some(r => r.querySelector('.cap-text').value.trim()) ? '写入图注' : '整理完成'), 'success');
-      }
-      closeCaptionPanel();
-    }
-
-    function closeCaptionPanel() {
-      $('cap-panel').hidden = true;
-      $('cap-list').innerHTML = '';
-      pendingCaptions = [];
-    }
-
-    // 立即写入一张图占位（不含图注），返回 token
-    function insertImagePlaceholder(url, alt) {
-      if (!easyMDE) return null;
-      const token = String(++capPlaceholderSeq);
-      insertAtCursor(CAP_MARK + token + '\n');
-      return token;
-    }
-
-    function altFromName(name) {
-      return String(name || '').replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim().slice(0, 60);
-    }
-
-    // 选择文件 / 拖拽
-    $('drop-zone').addEventListener('click', () => $('img-file-input').click());
-    $('img-file-input').addEventListener('change', (e) => {
-      handleImageFiles([...e.target.files]);
-      e.target.value = '';
-    });
-    ['dragover', 'dragenter'].forEach(ev =>
-      $('drop-zone').addEventListener(ev, (e) => { e.preventDefault(); $('drop-zone').classList.add('dragover'); }));
-    ['dragleave', 'drop'].forEach(ev =>
-      $('drop-zone').addEventListener(ev, (e) => { e.preventDefault(); $('drop-zone').classList.remove('dragover'); }));
-    $('drop-zone').addEventListener('drop', (e) => {
-      const files = [...(e.dataTransfer ? e.dataTransfer.files : [])].filter(f => /^image\//.test(f.type));
-      if (files.length) handleImageFiles(files);
-    });
-
-    // 链接插入
-    $('btn-insert-url').addEventListener('click', () => {
-      const url = $('media-url').value.trim();
-      if (!url) { toast('请填写图片地址', 'error'); return; }
-      const alt = $('media-alt').value.trim();
-      const token = insertImagePlaceholder(url, alt);
-      $('media-url').value = ''; $('media-alt').value = '';
-      closeMediaModal();
-      if (token) openCaptionPanel([{ uid: url, label: url.split('/').pop() || url, url, alt, token }]);
-    });
-
-    // 图注面板按钮
-    $('cap-apply').addEventListener('click', applyCaptions);
-    $('cap-skip').addEventListener('click', () => {
-      // 不写图注也要把占位符还原成普通图片语法，不能留脏标记
-      let md = easyMDE.value();
-      let n = 0;
-      pendingCaptions.forEach(it => {
-        const marker = CAP_MARK + it.token;
-        if (!md.includes(marker)) return;
-        md = md.replace(marker, '![' + (it.alt || '图片') + '](' + it.url + ')');
-        n++;
-      });
-      if (n) easyMDE.value(md);
-      closeCaptionPanel();
-    });
-
-    // 切换面板时重置懒加载缓存（登出/重新登录用）
-    function resetLazyCaches() {
-      momentsCache = null;
-      momentsLoaded = false;
-      dataFiles.gallery.loaded = false;
-      dataFiles.gallery.json = null;
-      dataFiles.gallery.sha = null;
-      dataFiles.friends.loaded = false;
-      dataFiles.friends.json = null;
-      dataFiles.friends.sha = null;
-      $('moments-list').innerHTML = '';
-      $('gallery-rows').innerHTML = '';
-      $('friends-rows').innerHTML = '';
-      $('gallery-status').textContent = '';
-      $('friends-status').textContent = '';
-      showSection('posts');
-    }
-
-    // ---------- 检测是否有未保存的更改 ----------
-    function hasUnsavedChanges() {
-      if (!easyMDE) return false;
-      if (easyMDE.value() !== originalBody) return true;
-      if ($('editor-title').value !== (originalFrontmatter?.title || '')) return true;
-      if ($('editor-slug').value !== (currentSlug || '')) return true;
-      if ($('editor-tags').value !== ((originalFrontmatter?.tags || []).join(', '))) return true;
-      if ($('editor-date').value !== ((originalFrontmatter?.date || '').substring(0, 10))) return true;
-      if ($('editor-desc').value !== (originalFrontmatter?.description || '')) return true;
-      if ($('editor-cover').value !== (originalFrontmatter?.cover || '')) return true;
-      if ($('editor-draft').checked !== (!!originalFrontmatter?.draft)) return true;
-      return false;
-    }
-
-    // ---------- Back to dashboard ----------
-    $('editor-back').addEventListener('click', () => {
-      if (hasUnsavedChanges()) {
-        showModal('放弃更改？', '你有未保存的更改（标题/正文/标签/日期/封面/草稿状态），确定要离开吗？', '离开').then(leave => {
-          if (leave) {
-            showView('dashboard');
-            // Don't destroy EasyMDE to keep state if user comes back
-          }
-        });
-        return;
-      }
-      showView('dashboard');
-    });
-
-    // ---------- Helpers ----------
-    function escHtml(str) {
-      if (!str) return '';
-      const div = document.createElement('div');
-      div.textContent = str;
-      return div.innerHTML;
-    }
-    function escAttr(str) {
-      if (!str) return '';
-      return str.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    }
-
-    function formatDate(dateStr) {
-      if (!dateStr) return '-';
-      try {
-        const d = new Date(dateStr);
-        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-      } catch { return dateStr; }
-    }
-
-    // Initial: show gate (密码门禁)
-    showView('gate');
-
-    console.log('📝 Guancii Blog Admin loaded');
-    console.log('💡 使用 Ctrl+S / Cmd+S 快速保存文章');
-    console.log('🔒 安全加固: SRI + CSP + 密码门禁 + URL编码 + DOM API');
-
-    // ---------- Token 安全增强 ----------
-    // 页面不可见时清除输入框中的 token，防止旁人偷看
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) {
-        $('token').value = '';
-      }
-    });
-    // 禁止在 token 输入框上右键粘贴后保留明文（自动清除）
-    // token 输入框 blur 时安全清除（跳过表单提交场景）
-    $('token').addEventListener('blur', (e) => {
-      // 如果是点击提交按钮导致的 blur，不清理（submit 会先读值）
-      const related = e.relatedTarget;
-      if (related && related.closest && related.closest('form')) return;
-      setTimeout(() => { $('token').value = ''; }, 800);
-    });
-  </script>
+  <!-- Scripts (Pinned versions, no broken SRI hashes) -->
+  <script src="https://cdn.jsdelivr.net/npm/easymde@2.18.0/dist/easymde.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" crossorigin="anonymous"></script>
+  <script src="./admin.js"></script>
 </body>
 </html>
