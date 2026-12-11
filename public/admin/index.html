@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css" crossorigin="anonymous">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/easymde@2.18.0/dist/easymde.min.css" crossorigin="anonymous">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" crossorigin="anonymous">
-  <link rel="stylesheet" href="/admin/admin.css?v=4">
+  <link rel="stylesheet" href="/admin/admin.css?v=6">
 </head>
 <body>
   <!-- 动态壁纸氛围层（实时同步当前博客壁纸） -->
@@ -49,6 +49,10 @@
           <label for="admin-password">管理员密码</label>
           <input type="password" id="admin-password" class="input" placeholder="输入管理员密码（默认 guancii2026）" required autofocus>
         </div>
+        <label style="display:inline-flex;align-items:center;gap:7px;font-size:.82rem;color:var(--fg-soft);margin-bottom:14px;cursor:pointer;">
+          <input type="checkbox" id="gate-remember" checked style="width:16px;height:16px;accent-color:var(--accent);">
+          本机记住登录状态（返回或刷新无需重复输入）
+        </label>
         <button type="submit" class="btn btn-primary full-btn">
           <span class="ms">lock_open</span> 解锁进入
         </button>
@@ -90,6 +94,10 @@
           <label for="branch">分支</label>
           <input type="text" id="branch" class="input" value="main" placeholder="main">
         </div>
+        <label style="display:inline-flex;align-items:center;gap:7px;font-size:.82rem;color:var(--fg-soft);margin-bottom:14px;cursor:pointer;">
+          <input type="checkbox" id="login-remember" checked style="width:16px;height:16px;accent-color:var(--accent);">
+          在本机记住仓库与 Token（仅主动点「退出」才清除）
+        </label>
         <button type="submit" class="btn btn-primary full-btn">
           <span class="ms">hub</span> 连接 GitHub 仓库
         </button>
@@ -786,17 +794,17 @@
             <input type="text" class="input" id="media-alt" placeholder="图片加载失败时的替代文字">
           </div>
         </div>
+        <div class="modal-actions" style="margin-top:8px;margin-bottom:10px;">
+          <button type="button" class="btn btn-primary" id="btn-insert-url">
+            <span class="ms">add_circle</span> 插入到光标处
+          </button>
+        </div>
         <div class="figure-live-preview hidden" id="url-live-preview">
           <div class="preview-tag">博客效果实时预览</div>
           <figure class="post-figure">
             <img id="url-preview-img" src="" alt="">
             <figcaption id="url-preview-cap"></figcaption>
           </figure>
-        </div>
-        <div class="modal-actions">
-          <button class="btn btn-primary" id="btn-insert-url">
-            <span class="ms">add_circle</span> 插入到光标处
-          </button>
         </div>
       </div>
 
@@ -851,6 +859,6 @@
   <!-- Scripts (Pinned versions, no broken SRI hashes) -->
   <script src="https://cdn.jsdelivr.net/npm/easymde@2.18.0/dist/easymde.min.js" crossorigin="anonymous"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" crossorigin="anonymous"></script>
-  <script src="/admin/admin.js?v=4"></script>
+  <script src="/admin/admin.js?v=6"></script>
 </body>
 </html>

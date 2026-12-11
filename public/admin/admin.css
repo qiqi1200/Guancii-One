@@ -1466,11 +1466,21 @@ tr.row-highlight td { animation: rowFlash 2.2s ease-out; }
 }
 .cap-fields { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .figure-live-preview {
-  padding: 12px;
+  padding: 10px 12px;
   border-radius: var(--radius);
   background: var(--surface);
   border: 1px dashed var(--border-strong);
   margin-top: 10px;
+}
+.figure-live-preview figure.post-figure {
+  margin: 0.45rem 0 0;
+}
+.figure-live-preview figure.post-figure img {
+  width: 100%;
+  height: 128px;
+  max-height: 128px;
+  object-fit: contain;
+  background: var(--surface-soft);
 }
 .figure-live-preview .preview-tag {
   font-size: 0.72rem;

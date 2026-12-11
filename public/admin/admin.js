@@ -317,12 +317,60 @@
     });
   }
 
-  function showView(name) {
+  // ---------- Persistent Auth Storage (localStorage + sessionStorage) ----------
+  function saveAuthItem(key, val, persist = true) {
+    sessionStorage.setItem(key, val);
+    if (persist) localStorage.setItem(key, val);
+    else localStorage.removeItem(key);
+  }
+  function getAuthItem(key) {
+    return sessionStorage.getItem(key) || localStorage.getItem(key);
+  }
+  function clearAuthItems() {
+    ['admin_gate', 'admin_config', 'admin_demo'].forEach((k) => {
+      sessionStorage.removeItem(k);
+      localStorage.removeItem(k);
+    });
+  }
+
+  let currentViewName = 'gate';
+  let isHandlingPopState = false;
+
+  function showView(name, pushHistory = true) {
     stopDeployPoll();
+    currentViewName = name;
     Object.values(views).forEach((v) => v.classList.remove('active'));
     if (views[name]) views[name].classList.add('active');
     if (name !== 'dashboard') $('studio-sidebar').classList.remove('open');
+    if (pushHistory && !isHandlingPopState && (name === 'dashboard' || name === 'editor')) {
+      const targetHash = name === 'editor' ? `#editor/${encodeURIComponent(currentSlug || 'new')}` : `#${currentSection || 'overview'}`;
+      if (window.location.hash !== targetHash) {
+        try {
+          window.history.pushState({ view: name, section: currentSection, slug: currentSlug }, '', targetHash);
+        } catch { /* ignore */ }
+      }
+    }
   }
+
+  window.addEventListener('popstate', (e) => {
+    const st = e.state;
+    if (!getAuthItem('admin_gate')) return;
+    isHandlingPopState = true;
+    try {
+      if (currentViewName === 'editor') {
+        clearTimeout(draftSaveTimer);
+        showView('dashboard', false);
+        showSection((st && st.section) || currentSection || 'posts', false);
+      } else if (st && st.view === 'dashboard' && st.section) {
+        showView('dashboard', false);
+        showSection(st.section, false);
+      } else if (currentViewName === 'dashboard' && currentSection !== 'overview') {
+        showSection('overview', false);
+      }
+    } finally {
+      isHandlingPopState = false;
+    }
+  });
 
   function applyStudioWallpaper(url) {
     const bg = $('studio-bg');
@@ -359,10 +407,12 @@
   }
   async function apiGet(path) {
     const url = path ? `${apiBaseUrl()}/${path}` : apiBaseUrl();
-    const resp = await fetch(url, { headers: apiHeaders() });
+    const resp = await fetch(url, { headers: apiHeaders(), cache: 'no-store' });
     if (!resp.ok) {
       const err = await resp.json().catch(() => ({}));
-      throw new Error(err.message || `HTTP ${resp.status}`);
+      const error = new Error(err.message || `HTTP ${resp.status}`);
+      error.status = resp.status;
+      throw error;
     }
     return resp.json();
   }
@@ -523,8 +573,8 @@
   function enterDemoMode() {
     isDemo = true;
     demoDB = loadDemoDB();
-    sessionStorage.setItem('admin_gate', '1');
-    sessionStorage.setItem('admin_demo', '1');
+    saveAuthItem('admin_gate', '1', true);
+    saveAuthItem('admin_demo', '1', true);
     toast('已进入本地模拟打理模式，可自由体验全部功能', 'info');
     enterDashboard();
   }
@@ -543,13 +593,14 @@
     }
     const hash = await sha256Base64(pw);
     if (hash === ADMIN_GATE_HASH) {
-      sessionStorage.setItem('admin_gate', '1');
+      const persist = $('gate-remember') ? $('gate-remember').checked : true;
+      saveAuthItem('admin_gate', '1', persist);
       status.className = 'login-status';
       toast('身份验证通过', 'success');
-      if (sessionStorage.getItem('admin_config')) {
+      if (getAuthItem('admin_config') || getAuthItem('admin_demo') === '1') {
         initSavedSession();
       } else {
-        showView('login');
+        showView('login', false);
       }
     } else {
       status.textContent = '密码错误，请重试（或点击下方进入模拟模式）';
@@ -581,9 +632,11 @@
       if (!repoData.permissions || repoData.permissions.push !== true) {
         throw new Error('该 Token 缺少写入权限（请勾选 repo 或 Contents: Read and Write）');
       }
+      const persist = $('login-remember') ? $('login-remember').checked : true;
       isDemo = false;
       sessionStorage.removeItem('admin_demo');
-      sessionStorage.setItem('admin_config', JSON.stringify(config));
+      localStorage.removeItem('admin_demo');
+      saveAuthItem('admin_config', JSON.stringify(config), persist);
       toast(`已连接到 ${config.owner}/${config.repo}`, 'success');
       await enterDashboard();
     } catch (err) {
@@ -597,15 +650,15 @@
   });
 
   function initSavedSession() {
-    if (sessionStorage.getItem('admin_demo') === '1') {
+    if (getAuthItem('admin_demo') === '1') {
       isDemo = true;
       demoDB = loadDemoDB();
       enterDashboard();
       return;
     }
-    const saved = sessionStorage.getItem('admin_config');
+    const saved = getAuthItem('admin_config');
     if (!saved) {
-      showView('login');
+      showView('login', false);
       return;
     }
     try {
@@ -623,31 +676,38 @@
           }
           enterDashboard();
         })
-        .catch(() => {
-          sessionStorage.removeItem('admin_config');
-          showView('login');
+        .catch((err) => {
+          // 仅在 Token 明确失效（401）时清除凭证；网络波动时保留已填信息，避免用户反复重新输入
+          if (err && err.status === 401) {
+            sessionStorage.removeItem('admin_config');
+            localStorage.removeItem('admin_config');
+            toast('GitHub Token 已失效，请重新填写', 'error');
+            showView('login', false);
+          } else {
+            toast('GitHub 网络波动，已保留登录凭证进入工作台，可稍后点右上角刷新', 'info');
+            enterDashboard();
+          }
         });
     } catch {
-      showView('login');
+      showView('login', false);
     }
   }
 
   $('btn-logout').addEventListener('click', () => {
-    sessionStorage.removeItem('admin_config');
-    sessionStorage.removeItem('admin_gate');
-    sessionStorage.removeItem('admin_demo');
+    clearAuthItems();
     isDemo = false;
     config = { token: '', owner: 'qiqi1200', repo: 'Guancii-One', branch: 'main' };
     if (easyMDE) { easyMDE.toTextArea(); easyMDE = null; }
     resetLazyCaches();
-    showView('gate');
+    showView('gate', false);
     toast('已退出后台', 'info');
   });
 
   $('btn-switch-github').addEventListener('click', () => {
     sessionStorage.removeItem('admin_demo');
+    localStorage.removeItem('admin_demo');
     isDemo = false;
-    showView('login');
+    showView('login', false);
   });
 
   $('btn-reset-demo').addEventListener('click', async () => {
@@ -660,7 +720,7 @@
   });
 
   // ---------- Navigation ----------
-  function showSection(name) {
+  function showSection(name, pushHistory = true) {
     currentSection = name;
     Object.keys(SECTION_TITLES).forEach((s) => {
       const p = $('panel-' + s);
@@ -671,6 +731,15 @@
     });
     $('topbar-title').textContent = SECTION_TITLES[name] || '工作台';
     $('studio-sidebar').classList.remove('open');
+
+    if (pushHistory && !isHandlingPopState && currentViewName === 'dashboard') {
+      const targetHash = `#${name}`;
+      if (window.location.hash !== targetHash) {
+        try {
+          window.history.pushState({ view: 'dashboard', section: name }, '', targetHash);
+        } catch { /* ignore */ }
+      }
+    }
 
     if (name === 'moments') {
       const md = $('moment-date');
@@ -774,7 +843,6 @@
     }
     const ov = $('overview-wp-overlay');
     if (ov) ov.style.background = `rgba(236, 246, 241, ${wp.overlayOpacityLight ?? 0.08})`;
-    applyStudioWallpaper(wp.desktop);
   }
 
   $('overview-recent-posts').addEventListener('click', (e) => {
@@ -976,13 +1044,15 @@
   }
 
   let draftSaveTimer = null;
+  let isHydratingEditor = false;
   function draftStorageKey() {
     return DRAFT_PREFIX + (currentSlug || '__new__');
   }
   function scheduleLocalDraftSave() {
+    if (isHydratingEditor) return;
     clearTimeout(draftSaveTimer);
     draftSaveTimer = setTimeout(() => {
-      if (!views.editor.classList.contains('active') || !easyMDE) return;
+      if (isHydratingEditor || !views.editor.classList.contains('active') || !easyMDE) return;
       try {
         localStorage.setItem(
           draftStorageKey(),
@@ -1003,13 +1073,16 @@
     }, 800);
   }
   function clearLocalDraft() {
+    clearTimeout(draftSaveTimer);
     localStorage.removeItem(draftStorageKey());
   }
 
   async function openEditor(slug) {
-    showView('editor');
     currentSlug = slug;
     mediaDirCache = null;
+    clearTimeout(draftSaveTimer);
+    isHydratingEditor = true;
+    showView('editor');
 
     $('editor-title').value = '';
     $('editor-slug').value = '';
@@ -1029,7 +1102,13 @@
 
     if (slug) {
       const post = postsCache.find((p) => p.slug === slug);
-      if (!post) { toast('未找到该文章', 'error'); showView('dashboard'); return; }
+      if (!post) {
+        isHydratingEditor = false;
+        toast('未找到该文章', 'error');
+        showView('dashboard');
+        return;
+      }
+      const normBody = String(post.body || '').replace(/\r\n/g, '\n');
       $('editor-title').value = post.title || '';
       $('editor-slug').value = post.slug;
       $('editor-slug').dataset.userEdited = 'true';
@@ -1038,7 +1117,7 @@
       $('editor-desc').value = post.description || '';
       $('editor-cover').value = post.cover || '';
       $('editor-draft').checked = !!post.draft;
-      mde.value(post.body || '');
+      mde.value(normBody);
       if (post.cover) {
         $('cover-preview').src = post.cover;
         $('cover-preview').classList.add('show');
@@ -1046,7 +1125,7 @@
       $('save-status').textContent = `编辑中：${post.title || slug}`;
       $('delete-section').style.display = 'flex';
       originalFrontmatter = { ...post };
-      originalBody = post.body || '';
+      originalBody = normBody;
     } else {
       $('save-status').textContent = '新建文章';
       $('delete-section').style.display = 'none';
@@ -1059,7 +1138,7 @@
     if (rawDraft) {
       try {
         const d = JSON.parse(rawDraft);
-        if (d.body && d.body !== originalBody) {
+        if (d.body && d.body.replace(/\r\n/g, '\n') !== originalBody) {
           const restore = await showModal('发现本地暂存草稿', '上次编辑有未提交的内容，是否恢复？', '恢复草稿');
           if (restore) {
             $('editor-title').value = d.title || '';
@@ -1078,6 +1157,7 @@
       } catch { /* ignore */ }
     }
 
+    isHydratingEditor = false;
     updateSlugPreview();
     updateEditorImageCount();
     setTimeout(() => mde.codemirror.refresh(), 50);
@@ -1139,13 +1219,14 @@
 
   // 保存文章
   async function savePost() {
-    const title = $('editor-title').value.trim();
-    const slug = $('editor-slug').value.trim() || generateSlug(title);
+    const title = $('editor-title').value.replace(/\s*\r?\n\s*/g, ' ').trim();
+    const rawSlug = $('editor-slug').value.trim().replace(/\.md$/i, '').replace(/[\\/\s]+/g, '-').replace(/^-+|-+$/g, '');
+    const slug = rawSlug || generateSlug(title);
     const date = $('editor-date').value || todayStr();
     const tags = $('editor-tags').value.trim()
       ? $('editor-tags').value.split(/[,，]/).map((t) => t.trim()).filter(Boolean)
       : [];
-    const description = $('editor-desc').value.trim();
+    const description = $('editor-desc').value.replace(/\s*\r?\n\s*/g, ' ').trim();
     const cover = $('editor-cover').value.trim() || undefined;
     const draft = $('editor-draft').checked;
     const body = easyMDE ? easyMDE.value().trim() : '';
@@ -1161,6 +1242,7 @@
       saveDemoDB();
       clearLocalDraft();
       currentSlug = slug;
+      originalBody = body;
       toast('✅ 文章已保存到本地工作台', 'success');
       await loadPosts();
       showView('dashboard');
@@ -1214,9 +1296,30 @@
       if (sha) payload.sha = sha;
       const res = await apiPut(path, payload);
       clearLocalDraft();
+      const prevSlug = currentSlug;
       currentSlug = slug;
+      originalBody = body;
+      // 立即更新本地文章缓存，避免 GitHub API 边缘缓存导致新文章暂时看不到
+      const savedRecord = {
+        slug,
+        sha: res.content ? res.content.sha : sha,
+        title,
+        date,
+        tags,
+        draft,
+        description,
+        cover: cover || '',
+        updated: fm.updated || '',
+        body,
+        frontmatter: fm,
+      };
+      postsCache = postsCache.filter((p) => p.slug !== prevSlug && p.slug !== slug);
+      postsCache.unshift(savedRecord);
+      postsCache.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+      renderPosts();
+      renderOverview();
+
       toast(`✅ 文章已保存！${draft ? '（草稿）' : ''}`, 'success');
-      await loadPosts();
       showView('dashboard');
       showSection('posts');
       trackDeploy(res.commit ? res.commit.sha : null);
@@ -1272,8 +1375,11 @@
 
   function hasUnsavedChanges() {
     if (!easyMDE) return false;
-    if (easyMDE.value() !== originalBody) return true;
+    if (easyMDE.value().replace(/\r\n/g, '\n') !== originalBody) return true;
     if ($('editor-title').value !== (originalFrontmatter?.title || '')) return true;
+    if ($('editor-desc').value !== (originalFrontmatter?.description || '')) return true;
+    if ($('editor-cover').value !== (originalFrontmatter?.cover || '')) return true;
+    if ($('editor-draft').checked !== !!originalFrontmatter?.draft) return true;
     return false;
   }
   $('editor-back').addEventListener('click', async () => {
@@ -1281,7 +1387,9 @@
       const leave = await showModal('离开编辑器？', '当前有未提交的修改（已自动暂存本地），确定返回列表吗？', '返回列表');
       if (!leave) return;
     }
+    clearTimeout(draftSaveTimer);
     showView('dashboard');
+    showSection('posts');
   });
 
   // ============================================================================
@@ -1418,11 +1526,28 @@
     return String(name || '').replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim().slice(0, 60);
   }
 
+  let savedEditorCursor = null;
+
   function insertAtCursor(text) {
     if (!easyMDE) return;
     const cm = easyMDE.codemirror;
-    cm.replaceSelection(text);
+    const doc = cm.getDoc();
+    const rawPos = savedEditorCursor || doc.getCursor() || { line: doc.lastLine(), ch: (doc.getLine(doc.lastLine()) || '').length };
+    savedEditorCursor = null;
+    const lastLine = doc.lastLine();
+    const line = Math.max(0, Math.min(rawPos.line, lastLine));
+    const lineLen = (doc.getLine(line) || '').length;
+    const ch = Math.max(0, Math.min(rawPos.ch, lineLen));
+    const pos = { line, ch };
+    doc.replaceRange(text, pos, pos);
+    const parts = text.split('\n');
+    const newLine = line + parts.length - 1;
+    const newCh = parts.length === 1 ? ch + text.length : parts[parts.length - 1].length;
+    doc.setCursor({ line: newLine, ch: newCh });
     cm.focus();
+    cm.refresh();
+    updateEditorImageCount();
+    scheduleLocalDraftSave();
   }
 
   // ---------- Insert Media Modal ----------
@@ -1430,6 +1555,10 @@
 
   function openMediaModal(mode = 'editor', initialTab = 'upload') {
     mediaPickMode = mode;
+    if (mode === 'editor' && easyMDE) {
+      const cur = easyMDE.codemirror.getDoc().getCursor();
+      savedEditorCursor = cur ? { line: cur.line, ch: cur.ch } : null;
+    }
     $('upload-progress').innerHTML = '';
     $('media-url').value = '';
     $('media-alt').value = '';
@@ -1476,6 +1605,16 @@
   $('btn-insert-url').addEventListener('click', () => {
     const url = $('media-url').value.trim();
     if (!url) { toast('请先输入图片地址 URL', 'error'); return; }
+    if (mediaPickMode === 'wp-desktop' || mediaPickMode === 'wp-mobile') {
+      const isDesk = mediaPickMode === 'wp-desktop';
+      $(isDesk ? 'wp-desktop-url' : 'wp-mobile-url').value = url;
+      updateWallpaperLivePreview();
+      renderWallpaperPresets();
+      closeMediaModal();
+      mediaPickMode = 'editor';
+      toast(`已设置${isDesk ? '电脑端' : '手机端'}壁纸，记得保存生效`, 'success');
+      return;
+    }
     const cap = $('media-caption').value.trim();
     const alt = $('media-alt').value.trim() || cap || '图片';
     const snippet = cap ? `\n${buildFigureHtml(url, alt, cap)}\n` : `\n![${alt}](${url})\n`;
@@ -1591,7 +1730,8 @@
           try {
             const url = await uploadOneImageToRepo(file);
             touchedRepo = true;
-            uploaded.push({ url, alt: altFromName(label), caption: '', mode: 'insert' });
+            const previewUrl = URL.createObjectURL(file);
+            uploaded.push({ url, previewUrl, alt: altFromName(label), caption: '', mode: 'insert' });
             progressRow(uid, label, 'ok');
           } catch (err) {
             progressRow(uid, label, 'err', err.message);
@@ -1600,7 +1740,16 @@
       }
       if (uploaded.length) {
         closeMediaModal();
-        openCaptionModal(uploaded);
+        if (mediaPickMode === 'wp-desktop' || mediaPickMode === 'wp-mobile') {
+          const isDesk = mediaPickMode === 'wp-desktop';
+          $(isDesk ? 'wp-desktop-url' : 'wp-mobile-url').value = uploaded[0].url;
+          updateWallpaperLivePreview();
+          renderWallpaperPresets();
+          mediaPickMode = 'editor';
+          toast(`已上传并应用到${isDesk ? '电脑端' : '手机端'}壁纸`, 'success');
+        } else {
+          openCaptionModal(uploaded);
+        }
       }
     } catch (err) {
       rows.forEach(({ uid, label }) => progressRow(uid, label, 'err', err.message));
@@ -1633,7 +1782,7 @@
       .map(
         (it, i) => `
       <div class="cap-item" data-idx="${i}">
-        <img class="cap-thumb" src="${escAttr(it.url)}" alt="">
+        <img class="cap-thumb" src="${escAttr(it.previewUrl || it.url)}" alt="">
         <div class="cap-fields">
           <input class="input cap-text" value="${escAttr(it.caption || '')}" placeholder="图下说明（显示在图片正下方，支持 **加粗** / \`代码\`）">
           <input class="input cap-alt" value="${escAttr(it.alt || '')}" placeholder="无障碍描述 alt（可选，留空自动复用图注）" style="font-size:.82rem;">
@@ -1648,6 +1797,11 @@
   }
 
   function closeCaptionModal() {
+    captionItems.forEach((it) => {
+      if (it.previewUrl && it.previewUrl.startsWith('blob:')) {
+        try { URL.revokeObjectURL(it.previewUrl); } catch { /* ignore */ }
+      }
+    });
     $('caption-modal').classList.remove('show');
     $('cap-list').innerHTML = '';
     captionItems = [];
@@ -1679,14 +1833,17 @@
     closeCaptionModal();
   }
 
-  // 仅绑定一次 keydown（修复原版重复绑定泄漏）
+  // 仅绑定一次 keydown（并跳过中文输入法选词阶段的 Enter）
   $('cap-list').addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter') return;
+    if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return;
     e.preventDefault();
     const all = [...$('cap-list').querySelectorAll('.cap-text')];
-    const next = all[all.indexOf(e.target) + 1];
-    if (next) next.focus();
-    else commitCaptionModal(true);
+    const idx = all.indexOf(e.target);
+    if (idx >= 0 && all[idx + 1]) {
+      all[idx + 1].focus();
+    } else {
+      commitCaptionModal(true);
+    }
   });
   $('cap-apply').addEventListener('click', () => commitCaptionModal(true));
   $('cap-skip').addEventListener('click', () => commitCaptionModal(false));
@@ -2081,8 +2238,6 @@
     $('mock-site-title').textContent = $('site-title').value.trim() || 'guancii 的小角落';
     $('mock-author').textContent = $('site-author').value.trim() || 'guancii';
     $('mock-desc').textContent = $('site-desc').value.trim() || '一个大学生的个人博客';
-
-    applyStudioWallpaper(desk);
   }
 
   ['wp-desktop-url', 'wp-mobile-url', 'wp-ov-light', 'wp-ov-dark', 'wp-veil-light', 'wp-veil-dark', 'site-title', 'site-author', 'site-desc'].forEach((id) => {
@@ -2532,11 +2687,10 @@
     showSection('overview');
   }
 
-  // ---------- Startup Routing (FIXED: no trailing showView('gate') race) ----------
-  applyStudioWallpaper(DEFAULT_SITE.wallpaper.desktop);
-  if (sessionStorage.getItem('admin_gate') === '1') {
+  // ---------- Startup Routing (支持本机记住登录态，返回/刷新不再反复输入) ----------
+  if (getAuthItem('admin_gate') === '1') {
     initSavedSession();
   } else {
-    showView('gate');
+    showView('gate', false);
   }
 })();
