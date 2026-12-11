@@ -2266,6 +2266,20 @@
     renderWallpaperPresets();
   }
 
+  function checkWallpaperDirty() {
+    const badge = $('wp-dirty-badge');
+    if (!badge || !dataFiles.site.json) return;
+    const orig = dataFiles.site.json.wallpaper || DEFAULT_SITE.wallpaper;
+    const dirty =
+      $('wp-desktop-url').value.trim() !== (orig.desktop || '') ||
+      $('wp-mobile-url').value.trim() !== (orig.mobile || '') ||
+      Math.abs(parseFloat($('wp-ov-light').value) - (orig.overlayOpacityLight ?? 0.08)) > 0.001 ||
+      Math.abs(parseFloat($('wp-ov-dark').value) - (orig.overlayOpacityDark ?? 0.28)) > 0.001 ||
+      Math.abs(parseFloat($('wp-veil-light').value) - (orig.veilOpacityLight ?? 0.85)) > 0.001 ||
+      Math.abs(parseFloat($('wp-veil-dark').value) - (orig.veilOpacityDark ?? 0.66)) > 0.001;
+    badge.classList.toggle('hidden', !dirty);
+  }
+
   function updateWallpaperLivePreview() {
     const desk = $('wp-desktop-url').value.trim();
     const mob = $('wp-mobile-url').value.trim() || desk;
@@ -2291,6 +2305,7 @@
     $('mock-site-title').textContent = $('site-title').value.trim() || 'guancii 的小角落';
     $('mock-author').textContent = $('site-author').value.trim() || 'guancii';
     $('mock-desc').textContent = $('site-desc').value.trim() || '一个大学生的个人博客';
+    checkWallpaperDirty();
   }
 
   ['wp-desktop-url', 'wp-mobile-url', 'wp-ov-light', 'wp-ov-dark', 'wp-veil-light', 'wp-veil-dark', 'site-title', 'site-author', 'site-desc'].forEach((id) => {
@@ -2344,26 +2359,28 @@
       const idx = Number(del.dataset.delIdx);
       dataFiles.site.json.wallpaper.presets.splice(idx, 1);
       renderWallpaperPresets();
-      toast('已移除预设（记得点右上角保存生效）', 'info');
+      toast('已移除预设（记得点保存生效）', 'info');
       return;
     }
+    // 仅响应明确的「换电脑 / 换手机 / 双端」按钮，防止滑动页面误触整张卡片
     const deskBtn = e.target.closest('.preset-apply-desk');
     const mobBtn = e.target.closest('.preset-apply-mob');
     const bothBtn = e.target.closest('.preset-apply-both');
+    if (!deskBtn && !mobBtn && !bothBtn) return;
     const card = e.target.closest('.preset-card');
     if (!card) return;
     const p = dataFiles.site.json.wallpaper.presets[Number(card.dataset.presetIdx)];
     if (!p) return;
     if (deskBtn) {
       $('wp-desktop-url').value = p.desktop || '';
-      toast(`已将「${p.name}」设为电脑端壁纸`, 'success');
+      toast(`已将「${p.name}」填入电脑端壁纸，点「保存壁纸到博客」生效`, 'success');
     } else if (mobBtn) {
       $('wp-mobile-url').value = p.mobile || p.desktop || '';
-      toast(`已将「${p.name}」设为手机端壁纸`, 'success');
+      toast(`已将「${p.name}」填入手机端壁纸，点「保存壁纸到博客」生效`, 'success');
     } else {
       $('wp-desktop-url').value = p.desktop || '';
       $('wp-mobile-url').value = p.mobile || p.desktop || '';
-      toast(`已将「${p.name}」应用到电脑端与手机端`, 'success');
+      toast(`已将「${p.name}」填入双端壁纸，点「保存壁纸到博客」生效`, 'success');
     }
     updateWallpaperLivePreview();
     renderWallpaperPresets();
@@ -2426,6 +2443,11 @@
   }
 
   $('btn-save-site').addEventListener('click', () => saveDataFile('site'));
+  $('btn-save-site-bottom').addEventListener('click', () => saveDataFile('site'));
+  $('btn-restore-wp').addEventListener('click', () => {
+    renderAppearancePanel();
+    toast('已恢复为当前博客原有壁纸与遮罩参数', 'info');
+  });
 
   // ============================================================================
   // 相册 & 友链数据管理
@@ -2701,6 +2723,7 @@
         demoDB[kind] = JSON.parse(JSON.stringify(res.json));
         saveDemoDB();
         if (status) status.textContent = '已保存到本地工作台 ✓';
+        if (kind === 'site') checkWallpaperDirty();
         toast(`✅ ${d.label}已更新`, 'success');
         renderOverview();
         trackDeploy(null);
@@ -2715,6 +2738,7 @@
       const result = await apiPut(d.path, payload);
       if (result.content && result.content.sha) d.sha = result.content.sha;
       if (status) status.textContent = `已保存 ✓${res.skipped ? `（忽略 ${res.skipped} 条空行）` : ''}`;
+      if (kind === 'site') checkWallpaperDirty();
       toast(`✅ ${d.label}已提交到 GitHub`, 'success');
       renderOverview();
       trackDeploy(result.commit ? result.commit.sha : null);

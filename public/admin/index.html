@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css" crossorigin="anonymous">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/easymde@2.18.0/dist/easymde.min.css" crossorigin="anonymous">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css" crossorigin="anonymous">
-  <link rel="stylesheet" href="/admin/admin.css?v=7">
+  <link rel="stylesheet" href="/admin/admin.css?v=8">
 </head>
 <body>
   <!-- 动态壁纸氛围层（实时同步当前博客壁纸） -->
@@ -437,12 +437,15 @@
               </div>
               <input type="file" id="wp-file-input" accept="image/*" hidden>
 
-              <!-- 遮罩透明度滑块 -->
-              <div style="margin-top:14px;padding-top:14px;border-top:1px dashed var(--border);">
-                <div style="font-size:.86rem;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:6px;">
-                  <span class="ms">opacity</span> 壁纸遮罩通透度微调
-                </div>
-                <div class="slider-grid">
+              <!-- 遮罩透明度滑块（默认折叠，防止手机滑动页面误触） -->
+              <details class="wp-advanced-box">
+                <summary>
+                  <span style="display:inline-flex;align-items:center;gap:6px;">
+                    <span class="ms">opacity</span> 高级调节：壁纸遮罩通透度（点击展开，防误触）
+                  </span>
+                  <span class="badge badge-accent" style="font-size:.7rem;">可微调</span>
+                </summary>
+                <div class="slider-grid" style="margin-top:14px;">
                   <div class="slider-item">
                     <label><span>浅色首页遮罩</span><span id="val-ov-light">0.08</span></label>
                     <input type="range" id="wp-ov-light" min="0" max="0.6" step="0.02" value="0.08">
@@ -460,6 +463,19 @@
                     <input type="range" id="wp-veil-dark" min="0.3" max="0.95" step="0.02" value="0.66">
                   </div>
                 </div>
+              </details>
+
+              <!-- 底部保存与恢复操作条（无需翻回顶部） -->
+              <div class="wp-action-bar">
+                <span class="badge badge-draft hidden" id="wp-dirty-badge">有未保存的改动</span>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;margin-left:auto;">
+                  <button class="btn btn-ghost btn-sm" id="btn-restore-wp" type="button">
+                    <span class="ms">undo</span> 恢复原有壁纸与参数
+                  </button>
+                  <button class="btn btn-primary btn-sm" id="btn-save-site-bottom" type="button">
+                    <span class="ms">save</span> 保存壁纸到博客
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -468,7 +484,7 @@
               <div class="card-head">
                 <div>
                   <h2><span class="ms">collections</span> 我的壁纸预设库</h2>
-                  <p class="card-hint">点击任意预设卡片即可一键切换壁纸；也可以把当前搭配收藏进预设库。</p>
+                  <p class="card-hint">为防手机滑动误触，请点击卡片下方的「换电脑」「换手机」或「双端」按钮来应用壁纸。</p>
                 </div>
                 <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
                   <input type="text" id="new-preset-name" class="input" placeholder="给当前壁纸起个名字..." style="width:180px;padding:7px 12px;">
@@ -859,6 +875,6 @@
   <!-- Scripts (Pinned versions, no broken SRI hashes) -->
   <script src="https://cdn.jsdelivr.net/npm/easymde@2.18.0/dist/easymde.min.js" crossorigin="anonymous"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js" crossorigin="anonymous"></script>
-  <script src="/admin/admin.js?v=7"></script>
+  <script src="/admin/admin.js?v=8"></script>
 </body>
 </html>
