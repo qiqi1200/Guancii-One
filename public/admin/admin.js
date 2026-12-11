@@ -963,9 +963,62 @@
   $('btn-new-post').addEventListener('click', () => openEditor(null));
   $('btn-quick-new-post').addEventListener('click', () => openEditor(null));
 
-  // ---------- Editor ----------
+  // ---------- Editor (支持 EasyMDE + CDN 不可用时的原生大编辑框无缝降级) ----------
+  function createFallbackEditor(textarea) {
+    const docProxy = {
+      getCursor: () => {
+        const pos = textarea.selectionStart || 0;
+        const before = textarea.value.slice(0, pos).split('\n');
+        return { line: before.length - 1, ch: before[before.length - 1].length };
+      },
+      lastLine: () => Math.max(0, textarea.value.split('\n').length - 1),
+      getLine: (n) => (textarea.value.split('\n')[n] || ''),
+      replaceRange: (text, from) => {
+        const lines = textarea.value.split('\n');
+        const line = Math.max(0, Math.min(from.line, lines.length - 1));
+        const ch = Math.max(0, Math.min(from.ch, lines[line].length));
+        let offset = 0;
+        for (let i = 0; i < line; i++) offset += lines[i].length + 1;
+        offset += ch;
+        textarea.value = textarea.value.slice(0, offset) + text + textarea.value.slice(offset);
+        const nextPos = offset + text.length;
+        textarea.selectionStart = textarea.selectionEnd = nextPos;
+      },
+      setCursor: () => {},
+    };
+    textarea.addEventListener('input', () => {
+      updateEditorImageCount();
+      scheduleLocalDraftSave();
+    });
+    return {
+      isFallback: true,
+      value: (v) => {
+        if (v === undefined) return textarea.value;
+        textarea.value = v;
+        return v;
+      },
+      toTextArea: () => {},
+      codemirror: {
+        getDoc: () => docProxy,
+        getCursor: () => docProxy.getCursor(),
+        getSelection: () => textarea.value.slice(textarea.selectionStart || 0, textarea.selectionEnd || 0),
+        getLine: (n) => docProxy.getLine(n),
+        lineCount: () => textarea.value.split('\n').length,
+        getRange: () => '',
+        replaceRange: (text, from) => docProxy.replaceRange(text, from),
+        focus: () => textarea.focus(),
+        refresh: () => {},
+      },
+    };
+  }
+
   function ensureEasyMDE() {
     if (easyMDE) return easyMDE;
+    if (typeof EasyMDE === 'undefined') {
+      toast('编辑器增强脚本加载较慢，已自动启用原生写作框（功能完全正常）', 'info');
+      easyMDE = createFallbackEditor($('editor-body-text'));
+      return easyMDE;
+    }
     easyMDE = new EasyMDE({
       element: $('editor-body-text'),
       autofocus: false,

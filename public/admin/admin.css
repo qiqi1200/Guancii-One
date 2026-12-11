@@ -1207,7 +1207,7 @@ tr.row-highlight td { animation: rowFlash 2.2s ease-out; }
 .editor-media-bar .left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .editor-media-bar .tip { font-size: 0.78rem; color: var(--fg-muted); }
 
-/* EasyMDE 深度美化 + 博客同款 figure 预览 */
+/* EasyMDE 深度美化 + 博客同款 figure 预览 + 原生 textarea 兜底 */
 .editor-surface {
   background: var(--glass-strong);
   border: 1px solid var(--border);
@@ -1215,15 +1215,34 @@ tr.row-highlight td { animation: rowFlash 2.2s ease-out; }
   overflow: hidden;
   box-shadow: var(--shadow);
 }
+#editor-body-text {
+  display: block;
+  width: 100%;
+  min-height: 480px;
+  padding: 16px 18px;
+  border: none;
+  outline: none;
+  resize: vertical;
+  background: var(--surface);
+  color: var(--fg);
+  font-family: inherit;
+  font-size: 1rem;
+  line-height: 1.75;
+}
 .editor-surface .EasyMDEContainer .editor-toolbar {
   border: none;
   border-bottom: 1px solid var(--border);
   background: var(--glass-subtle);
   padding: 6px 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
 }
 .editor-surface .EasyMDEContainer .editor-toolbar button {
   color: var(--fg-soft);
   border-radius: 8px;
+  flex-shrink: 0;
   transition: all 0.15s ease;
 }
 .editor-surface .EasyMDEContainer .editor-toolbar button:hover,
@@ -1234,12 +1253,16 @@ tr.row-highlight td { animation: rowFlash 2.2s ease-out; }
 }
 .editor-surface .EasyMDEContainer .CodeMirror {
   border: none;
-  min-height: 460px;
+  height: auto;
+  min-height: 480px;
   background: var(--surface);
   color: var(--fg);
-  font-size: 0.96rem;
+  font-size: 1rem;
   line-height: 1.75;
   padding: 14px 18px;
+}
+.editor-surface .EasyMDEContainer .CodeMirror-scroll {
+  min-height: 460px;
 }
 [data-theme="dark"] .CodeMirror-cursor { border-left-color: #ffb066; }
 [data-theme="dark"] .CodeMirror-selected { background: rgba(255, 119, 15, 0.22); }
@@ -1510,9 +1533,32 @@ tr.row-highlight td { animation: rowFlash 2.2s ease-out; }
   }
   .studio-sidebar.open { transform: translateX(0); }
   .mobile-menu-btn { display: inline-flex; }
-  .studio-topbar { padding: 0 16px; }
-  .studio-content { padding: 18px 16px 48px; }
-  .editor-layout { padding: 16px 14px 48px; }
+  .studio-topbar { padding: 8px 14px; }
+  .studio-content { padding: 16px 14px 48px; }
+  .editor-topbar { padding: 8px 12px; gap: 6px; position: static; }
+  .editor-status-pill { display: none; }
+  .editor-layout { padding: 12px 10px 48px; }
+  .editor-meta-card { padding: 14px; margin-bottom: 12px; }
+  .editor-title-input { font-size: 1.25rem; padding: 8px 2px 10px; }
+  .editor-media-bar { padding: 10px 12px; }
+  .editor-media-bar .tip { display: none; }
+  .editor-surface .EasyMDEContainer .editor-toolbar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .editor-surface .EasyMDEContainer .editor-toolbar::-webkit-scrollbar { display: none; }
+  #editor-body-text,
+  .editor-surface .EasyMDEContainer .CodeMirror,
+  .editor-surface .EasyMDEContainer .CodeMirror-scroll {
+    min-height: 55vh;
+    font-size: 16px;
+  }
+  .editor-surface .EasyMDEContainer .CodeMirror {
+    padding: 12px 12px;
+  }
+  .input, .textarea, .select { font-size: 16px; }
   .posts-table-wrap th:nth-child(3),
   .posts-table-wrap td:nth-child(3) { display: none; }
   .data-row { grid-template-columns: 1fr; }
